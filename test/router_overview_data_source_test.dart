@@ -1,0 +1,75 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:openwrt_app/core/network/router_rpc_client.dart';
+import 'package:openwrt_app/features/routers/data/router_overview_data_source.dart';
+
+void main() {
+  group('RouterOverviewDataSource', () {
+    test('maps system, interface and DHCP data into app models', () async {
+      final source = RouterOverviewDataSource(_FakeRpcClient());
+
+      final overview = await source.load('session');
+
+      expect(overview.model, 'Test Router');
+      expect(overview.hostname, 'openwrt');
+      expect(overview.interfaces, hasLength(1));
+      expect(overview.interfaces.single.name, 'lan');
+      expect(overview.interfaces.single.ipv4Address, '192.168.1.1');
+      expect(overview.clients, hasLength(1));
+      expect(overview.clients.single.hostname, 'laptop');
+      expect(overview.clients.single.macAddress, 'AA:BB:CC:DD:EE:FF');
+    });
+  });
+}
+
+class _FakeRpcClient implements RouterRpcClient {
+  @override
+  Future<Map<String, dynamic>> call({
+    required String sessionId,
+    required String object,
+    required String method,
+    Map<String, dynamic> arguments = const {},
+  }) async {
+    if (object == 'system' && method == 'board') {
+      return {
+        'model': 'Test Router',
+        'board_name': 'test,router',
+        'kernel': '6.6.0',
+        'release': {
+          'distribution': 'OpenWrt',
+          'version': '24.10.0',
+          'revision': 'r123',
+        },
+      };
+    }
+    if (object == 'system' && method == 'info') {
+      return {'hostname': 'openwrt', 'uptime': 1200, 'localtime': 1700000000};
+    }
+    if (object == 'network.interface' && method == 'dump') {
+      return {
+        'interface': [
+          {
+            'interface': 'lan',
+            'up': true,
+            'device': 'br-lan',
+            'ipv4-address': [
+              {'address': '192.168.1.1'},
+            ],
+          },
+        ],
+      };
+    }
+    if (object == 'dhcp' && method == 'ipv4leases') {
+      return {
+        'device': [
+          {
+            'hostname': 'laptop',
+            'ipaddr': '192.168.1.100',
+            'macaddr': 'AA:BB:CC:DD:EE:FF',
+            'expires': 300,
+          },
+        ],
+      };
+    }
+    return const {};
+  }
+}
