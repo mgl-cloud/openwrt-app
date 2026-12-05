@@ -374,7 +374,7 @@ class _RouterConnectionScreenState extends State<RouterConnectionScreen> {
                                 }).toList(),
                               ),
                       ),
-                    ],,
+                    ],
                   ],
                 ),
               ),
