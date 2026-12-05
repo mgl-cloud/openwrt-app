@@ -1,10 +1,10 @@
-import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/network/ubus_client.dart';
 import '../../authentication/data/ubus_auth_data_source.dart';
 import '../data/router_profile_repository.dart';
 import '../domain/router_profile.dart';
+import '../data/router_overview_data_source.dart';
 
 class RouterConnectionScreen extends StatefulWidget {
   const RouterConnectionScreen({super.key});
@@ -21,8 +21,7 @@ class _RouterConnectionScreenState extends State<RouterConnectionScreen> {
   final _passwordController = TextEditingController();
   List<RouterProfile> _profiles = const [];
   String? _connectedName;
-  Map<String, dynamic>? _board;
-  Map<String, dynamic>? _system;
+  RouterOverview? _overview;
   bool _loading = true;
   bool _busy = false;
   String? _error;
@@ -160,8 +159,7 @@ class _RouterConnectionScreenState extends State<RouterConnectionScreen> {
     setState(() {
       _busy = true;
       _error = null;
-      _board = null;
-      _system = null;
+      _overview = null;
     });
     try {
       final client = UbusClient(routerUrl: profile.url);
@@ -170,24 +168,14 @@ class _RouterConnectionScreenState extends State<RouterConnectionScreen> {
         username: profile.username,
         password: profile.password,
       );
-      final results = await Future.wait([
-        client.call(sessionId: session.id, object: 'system', method: 'board'),
-        client.call(sessionId: session.id, object: 'system', method: 'info'),
-      ]);
+      final overview = await RouterOverviewDataSource(client).load(session.id);
       if (!mounted) return;
       setState(() {
         _connectedName = profile.name;
-        _board = results[0];
-        _system = results[1];
+        _overview = overview;
         _busy = false;
       });
       _showMessage('Connected to ' + profile.name);
-    } on DioException catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _busy = false;
-        _error = 'Network error: ' + (error.message ?? error.type.name);
-      });
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -206,11 +194,6 @@ class _RouterConnectionScreenState extends State<RouterConnectionScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message)),
     );
-  }
-
-  String _value(Map<String, dynamic>? data, String key) {
-    final value = data?[key];
-    return value == null || value.toString().isEmpty ? '—' : value.toString();
   }
 
   @override
@@ -322,7 +305,7 @@ class _RouterConnectionScreenState extends State<RouterConnectionScreen> {
                         ),
                       ),
                     ],
-                    if (_connectedName != null) ...[
+                    if (_connectedName != null && _overview != null) ...[
                       const SizedBox(height: 20),
                       Text(
                         _connectedName!,
@@ -332,17 +315,66 @@ class _RouterConnectionScreenState extends State<RouterConnectionScreen> {
                       Card(
                         child: Column(
                           children: [
-                            _infoTile('Model', _value(_board, 'model')),
-                            _infoTile('Board', _value(_board, 'board_name')),
-                            _infoTile('Kernel', _value(_board, 'kernel')),
-                            _infoTile('Firmware', _value(_board, 'release')),
-                            _infoTile('Hostname', _value(_system, 'hostname')),
-                            _infoTile('Uptime', _value(_system, 'uptime')),
-                            _infoTile('Local time', _value(_system, 'localtime')),
+                            _infoTile('Model', _overview!.model),
+                            _infoTile('Board', _overview!.boardName),
+                            _infoTile('Firmware', _overview!.firmware),
+                            _infoTile('Kernel', _overview!.kernel),
+                            _infoTile('Hostname', _overview!.hostname),
+                            _infoTile('Uptime', _overview!.uptime?.toString() ?? '—'),
                           ],
                         ),
                       ),
-                    ],
+                      const SizedBox(height: 16),
+                      Text('Network interfaces',
+                          style: Theme.of(context).textTheme.titleLarge),
+                      Card(
+                        child: _overview!.interfaces.isEmpty
+                            ? const ListTile(
+                                title: Text('No interface data available'),
+                                subtitle: Text('Check router RPC permissions.'),
+                              )
+                            : Column(
+                                children: _overview!.interfaces.map((item) {
+                                  return ListTile(
+                                    leading: Icon(
+                                      item.isUp ? Icons.check_circle : Icons.cancel,
+                                      color: item.isUp ? colors.primary : colors.error,
+                                    ),
+                                    title: Text(item.name.isEmpty ? 'Interface' : item.name),
+                                    subtitle: Text([
+                                      if (item.device.isNotEmpty) item.device,
+                                      if (item.ipv4Address.isNotEmpty) item.ipv4Address,
+                                    ].join(' · ')),
+                                    trailing: Text(item.isUp ? 'Up' : 'Down'),
+                                  );
+                                }).toList(),
+                              ),
+                      ),
+                      const SizedBox(height: 16),
+                      Text('DHCP clients',
+                          style: Theme.of(context).textTheme.titleLarge),
+                      Card(
+                        child: _overview!.clients.isEmpty
+                            ? const ListTile(
+                                title: Text('No DHCP lease data available'),
+                                subtitle: Text('No active leases or DHCP RPC access is unavailable.'),
+                              )
+                            : Column(
+                                children: _overview!.clients.map((client) {
+                                  return ListTile(
+                                    leading: const Icon(Icons.devices_outlined),
+                                    title: Text(client.hostname.isEmpty
+                                        ? 'Unknown device'
+                                        : client.hostname),
+                                    subtitle: Text([
+                                      client.ipAddress,
+                                      client.macAddress,
+                                    ].where((value) => value.isNotEmpty).join(' · ')),
+                                  );
+                                }).toList(),
+                              ),
+                      ),
+                    ],,
                   ],
                 ),
               ),
