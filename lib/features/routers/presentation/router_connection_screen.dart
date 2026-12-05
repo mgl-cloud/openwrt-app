@@ -55,7 +55,7 @@ class _RouterConnectionScreenState extends State<RouterConnectionScreen> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = 'Unable to read saved routers: ' + error.toString();
+        _error = 'Unable to read saved routers: $error';
       });
     }
   }
@@ -140,7 +140,7 @@ class _RouterConnectionScreenState extends State<RouterConnectionScreen> {
       await _loadProfiles();
       if (mounted) _showMessage('Router profile saved securely');
     } catch (error) {
-      if (mounted) _showMessage('Could not save router: ' + error.toString());
+      if (mounted) _showMessage('Could not save router: $error');
     }
   }
 
@@ -179,12 +179,12 @@ class _RouterConnectionScreenState extends State<RouterConnectionScreen> {
         _activeSessionId = session.id;
         _busy = false;
       });
-      _showMessage('Connected to ' + profile.name);
+      _showMessage('Connected to ${profile.name}');
     } catch (error) {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = 'Connection failed: ' + error.toString();
+        _error = 'Connection failed: $error';
       });
     }
   }
@@ -208,7 +208,7 @@ class _RouterConnectionScreenState extends State<RouterConnectionScreen> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = 'Refresh failed: ' + error.toString();
+        _error = 'Refresh failed: $error';
       });
     }
   }
