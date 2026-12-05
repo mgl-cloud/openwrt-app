@@ -22,6 +22,8 @@ class _RouterConnectionScreenState extends State<RouterConnectionScreen> {
   List<RouterProfile> _profiles = const [];
   String? _connectedName;
   RouterOverview? _overview;
+  UbusClient? _activeClient;
+  String? _activeSessionId;
   bool _loading = true;
   bool _busy = false;
   String? _error;
@@ -173,6 +175,8 @@ class _RouterConnectionScreenState extends State<RouterConnectionScreen> {
       setState(() {
         _connectedName = profile.name;
         _overview = overview;
+        _activeClient = client;
+        _activeSessionId = session.id;
         _busy = false;
       });
       _showMessage('Connected to ' + profile.name);
@@ -181,6 +185,30 @@ class _RouterConnectionScreenState extends State<RouterConnectionScreen> {
       setState(() {
         _busy = false;
         _error = 'Connection failed: ' + error.toString();
+      });
+    }
+  }
+
+  Future<void> _refreshOverview() async {
+    final client = _activeClient;
+    final sessionId = _activeSessionId;
+    if (client == null || sessionId == null) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final overview = await RouterOverviewDataSource(client).load(sessionId);
+      if (!mounted) return;
+      setState(() {
+        _overview = overview;
+        _busy = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = 'Refresh failed: ' + error.toString();
       });
     }
   }
@@ -209,6 +237,12 @@ class _RouterConnectionScreenState extends State<RouterConnectionScreen> {
           ],
         ),
         actions: [
+          if (_activeClient != null)
+            IconButton(
+              tooltip: 'Refresh router data',
+              onPressed: _busy ? null : _refreshOverview,
+              icon: const Icon(Icons.refresh),
+            ),
           IconButton(
             tooltip: 'Add router',
             onPressed: _busy ? null : _addRouter,
