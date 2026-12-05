@@ -1,10 +1,11 @@
 import 'package:dio/dio.dart';
 
+import 'router_rpc_client.dart';
 import 'ubus_endpoint_config.dart';
 import 'ubus_exception.dart';
 
 /// Low-level JSON-RPC transport. It owns neither credentials nor sessions.
-class UbusClient {
+class UbusClient implements RouterRpcClient {
   UbusClient({
     required String routerUrl,
     Dio? dio,
@@ -27,6 +28,7 @@ class UbusClient {
   final Uri _endpoint;
   int _requestId = 0;
 
+  @override
   Future<Map<String, dynamic>> call({
     required String sessionId,
     required String object,
