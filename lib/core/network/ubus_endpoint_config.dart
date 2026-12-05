@@ -32,6 +32,10 @@ class UbusEndpointConfig {
     final basePath = baseUri.path.replaceFirst(RegExp(r'/+$'), '');
     final normalizedRpcPath =
         configuredPath.replaceFirst(RegExp(r'/+$'), '');
+    if (normalizedRpcPath.isEmpty || normalizedRpcPath == '/') {
+      throw const UbusException('RPC path must contain a path segment');
+    }
+
     final alreadyIncludesRpcPath = basePath == normalizedRpcPath ||
         basePath.endsWith(normalizedRpcPath);
     final endpointPath =
