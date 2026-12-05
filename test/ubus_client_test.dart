@@ -4,24 +4,43 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openwrt_app/core/network/ubus_client.dart';
+import 'package:openwrt_app/core/network/ubus_endpoint_config.dart';
 import 'package:openwrt_app/core/network/ubus_exception.dart';
 
 void main() {
   group('UbusClient', () {
-    test('builds the ubus endpoint without duplicating an existing path', () async {
+    test('resolves the default endpoint without duplicating its path', () async {
       final adapter = _ReplyAdapter((_) => _okResponse(1, {'uptime': 42}));
       final dio = Dio()..httpClientAdapter = adapter;
-      final client = UbusClient(routerUrl: 'https://router.example/cgi-bin/luci/ubus', dio: dio);
+      final client = UbusClient(
+        routerUrl: 'https://router.example/cgi-bin/luci/ubus',
+        dio: dio,
+      );
 
       await client.call(sessionId: 'session', object: 'system', method: 'info');
 
       expect(adapter.lastUri?.path, '/cgi-bin/luci/ubus');
     });
 
-    test('sends the ubus JSON-RPC envelope and returns result data', () async {
+    test('allows a router-specific endpoint path override', () async {
+      final adapter = _ReplyAdapter((_) => _okResponse(1, {}));
+      final client = UbusClient(
+        routerUrl: 'https://router.example',
+        endpointConfig: const UbusEndpointConfig(rpcPath: '/api/rpc'),
+        dio: Dio()..httpClientAdapter = adapter,
+      );
+
+      await client.call(sessionId: 'session', object: 'system', method: 'info');
+
+      expect(adapter.lastUri?.path, '/api/rpc');
+    });
+
+    test('sends the JSON-RPC envelope and returns result data', () async {
       final adapter = _ReplyAdapter((_) => _okResponse(1, {'uptime': 42}));
-      final dio = Dio()..httpClientAdapter = adapter;
-      final client = UbusClient(routerUrl: 'http://192.0.2.1', dio: dio);
+      final client = UbusClient(
+        routerUrl: 'http://192.0.2.1',
+        dio: Dio()..httpClientAdapter = adapter,
+      );
 
       final result = await client.call(
         sessionId: 'abc',
@@ -31,7 +50,7 @@ void main() {
       );
 
       expect(result, {'uptime': 42});
-      expect(adapter.lastUri?.path, '/ubus');
+      expect(adapter.lastUri?.path, UbusEndpointConfig.defaultRpcPath);
       expect(adapter.lastRequestData, contains('"jsonrpc":"2.0"'));
       expect(adapter.lastRequestData, contains('"abc","system","info"'));
     });
@@ -49,8 +68,11 @@ void main() {
 
       await expectLater(
         client.call(sessionId: 'abc', object: 'system', method: 'info'),
-        throwsA(isA<UbusException>()
-            .having((e) => e.statusCode, 'statusCode', UbusStatus.permissionDenied)),
+        throwsA(isA<UbusException>().having(
+          (e) => e.statusCode,
+          'statusCode',
+          UbusStatus.permissionDenied,
+        )),
       );
     });
 
@@ -63,7 +85,11 @@ void main() {
 
       await expectLater(
         client.call(sessionId: 'abc', object: 'system', method: 'info'),
-        throwsA(isA<UbusException>().having((e) => e.message, 'message', contains('ID'))),
+        throwsA(isA<UbusException>().having(
+          (e) => e.message,
+          'message',
+          contains('ID'),
+        )),
       );
     });
 
@@ -82,9 +108,9 @@ void main() {
 
     test('normalizes connection timeouts', () async {
       final adapter = _ReplyAdapter((options) => throw DioException(
-        requestOptions: options,
-        type: DioExceptionType.connectionTimeout,
-      ));
+            requestOptions: options,
+            type: DioExceptionType.connectionTimeout,
+          ));
       final client = UbusClient(
         routerUrl: 'http://192.0.2.1',
         dio: Dio()..httpClientAdapter = adapter,
@@ -92,22 +118,26 @@ void main() {
 
       await expectLater(
         client.call(sessionId: 'abc', object: 'system', method: 'info'),
-        throwsA(isA<UbusException>()
-            .having((e) => e.message, 'message', contains('timed out'))),
+        throwsA(isA<UbusException>().having(
+          (e) => e.message,
+          'message',
+          contains('timed out'),
+        )),
       );
     });
   });
 }
 
 Map<String, dynamic> _okResponse(int id, Map<String, dynamic> data) => {
-  'jsonrpc': '2.0',
-  'id': id,
-  'result': [UbusStatus.ok, data],
-};
+      'jsonrpc': '2.0',
+      'id': id,
+      'result': [UbusStatus.ok, data],
+    };
 
 ResponseBody _response(Map<String, dynamic> payload) =>
-    ResponseBody.fromString(jsonEncode(payload), 200,
-        headers: {Headers.contentTypeHeader: [Headers.jsonContentType]});
+    ResponseBody.fromString(jsonEncode(payload), 200, headers: {
+      Headers.contentTypeHeader: [Headers.jsonContentType],
+    });
 
 class _ReplyAdapter implements HttpClientAdapter {
   _ReplyAdapter(this.reply);
