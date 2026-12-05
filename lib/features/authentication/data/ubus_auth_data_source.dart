@@ -1,4 +1,4 @@
-import '../../../core/network/ubus_client.dart';
+import '../../../core/network/router_rpc_client.dart';
 import '../../../core/network/ubus_exception.dart';
 
 class UbusSession {
@@ -16,7 +16,7 @@ class UbusSession {
 class UbusAuthDataSource {
   const UbusAuthDataSource(this._client);
 
-  final UbusClient _client;
+  final RouterRpcClient _client;
 
   Future<UbusSession> login({
     required String username,
