@@ -128,11 +128,12 @@ void main() {
   });
 }
 
-Map<String, dynamic> _okResponse(int id, Map<String, dynamic> data) => {
+ResponseBody _okResponse(int id, Map<String, dynamic> data) =>
+    _response({
       'jsonrpc': '2.0',
       'id': id,
       'result': [UbusStatus.ok, data],
-    };
+    });
 
 ResponseBody _response(Map<String, dynamic> payload) =>
     ResponseBody.fromString(jsonEncode(payload), 200, headers: {
