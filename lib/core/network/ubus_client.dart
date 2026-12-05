@@ -56,7 +56,7 @@ class UbusClient {
     late final Response<dynamic> response;
     try {
       response = await _dio.post<dynamic>(_endpoint, data: body);
-    } on DioException catch (error) {
+    } on DioException catch (_) {
       throw UbusException(
         error.type == DioExceptionType.connectionTimeout ||
                 error.type == DioExceptionType.receiveTimeout
