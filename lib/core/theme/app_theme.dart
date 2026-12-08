@@ -6,17 +6,17 @@ abstract final class AppTheme {
   static ThemeData light(AppAccent accent) => _build(Brightness.light, accent);
   static ThemeData dark(AppAccent accent) => _build(Brightness.dark, accent);
 
-  static ThemeData _build(Brightness brightness, AppAccent accent) {
+  static Color _darkOnPrimary(AppAccent accent) => switch (accent) {\n    AppAccent.jade => const Color(0xFF022C22),\n    AppAccent.sapphire => const Color(0xFF0F172A),\n    AppAccent.amber => const Color(0xFF451A03),\n    AppAccent.violet => const Color(0xFF2E1065),\n    AppAccent.coral => const Color(0xFF431407),\n  };\n\n  static ThemeData _build(Brightness brightness, AppAccent accent) {
     final isDark = brightness == Brightness.dark;
-    final seed = isDark ? accent.darkSeed : accent.lightSeed;
+    final seed = isDark ? Color(accent.darkSeedValue) : Color(accent.lightSeedValue);
     final generated = ColorScheme.fromSeed(
       seedColor: seed,
       brightness: brightness,
     );
     final scheme = generated.copyWith(
       primary: seed,
-      onPrimary: isDark ? const Color(0xFF022C22) : Colors.white,
-      secondary: isDark ? const Color(0xFF34D399) : const Color(0xFF0F766E),
+      onPrimary: isDark ? _darkOnPrimary(accent) : Colors.white,
+      secondary: seed,
       tertiary: isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309),
       surface: isDark ? const Color(0xFF0F1115) : const Color(0xFFF5F7FA),
       surfaceDim: isDark ? const Color(0xFF090B0E) : const Color(0xFFE2E8F0),
