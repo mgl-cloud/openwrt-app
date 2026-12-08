@@ -13,6 +13,7 @@ class RouterDevicesScreen extends StatefulWidget {
     required this.busy,
     required this.onSaveReservation,
     required this.onRemoveReservation,
+    required this.onReserveClient,
     super.key,
   });
 
@@ -26,6 +27,7 @@ class RouterDevicesScreen extends StatefulWidget {
     required String ipAddress,
   }) onSaveReservation;
   final ValueChanged<StaticDhcpLease> onRemoveReservation;
+  final ValueChanged<RouterClient> onReserveClient;
 
   @override
   State<RouterDevicesScreen> createState() => _RouterDevicesScreenState();
@@ -255,10 +257,17 @@ class _RouterDevicesScreenState extends State<RouterDevicesScreen> {
   Future<void> _editReservation(
     BuildContext context, {
     StaticDhcpLease? existing,
+    RouterClient? suggested,
   }) async {
-    final name = TextEditingController(text: existing?.name ?? '');
-    final mac = TextEditingController(text: existing?.macAddress ?? '');
-    final ip = TextEditingController(text: existing?.ipAddress ?? '');
+    final name = TextEditingController(
+      text: existing?.name ?? suggested?.hostname ?? '',
+    );
+    final mac = TextEditingController(
+      text: existing?.macAddress ?? suggested?.macAddress ?? '',
+    );
+    final ip = TextEditingController(
+      text: existing?.ipAddress ?? suggested?.ipAddress ?? '',
+    );
     final values = await showDialog<({String name, String mac, String ip})>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -385,6 +394,13 @@ class _RouterDevicesScreenState extends State<RouterDevicesScreen> {
         ],
       ),
       isThreeLine: true,
+      trailing: client.macAddress.isNotEmpty && client.ipAddress.isNotEmpty
+          ? IconButton(
+              tooltip: 'Create static reservation',
+              onPressed: widget.busy ? null : () => widget.onReserveClient(client),
+              icon: const Icon(Icons.push_pin_outlined),
+            )
+          : null,
     );
   }
 

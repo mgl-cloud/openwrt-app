@@ -415,6 +415,10 @@ class _RouterConnectionScreenState
                   );
                   if (message != null && mounted) _showMessage(message);
                 },
+                onReserveClient: (client) => _editReservation(
+                  context,
+                  suggested: client,
+                ),
                 onRemoveReservation: (lease) async {
                   final message = await _controller.removeStaticDhcpLease(lease);
                   if (message != null && mounted) _showMessage(message);
