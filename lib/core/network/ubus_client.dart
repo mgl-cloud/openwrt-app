@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 
 import 'router_rpc_client.dart';
@@ -31,6 +33,36 @@ class UbusClient implements RouterRpcClient {
   /// Closes the underlying HTTP transport when a router session is released.
   Future<void> close() async {
     _dio.close(force: true);
+  }
+
+  /// Downloads a LuCI configuration archive using the active ubus session.
+  Future<Uint8List> downloadConfigurationBackup(String sessionId) async {
+    final uri = _endpoint.replace(
+      path: '/cgi-bin/luci/cgi-backup',
+      queryParameters: const {},
+    );
+    late final Response<dynamic> response;
+    try {
+      response = await _dio.postUri<dynamic>(
+        uri,
+        data: 'sessionid=${Uri.encodeQueryComponent(sessionId)}',
+        options: Options(
+          contentType: Headers.formUrlEncodedContentType,
+          responseType: ResponseType.bytes,
+          receiveTimeout: const Duration(minutes: 1),
+        ),
+      );
+    } on DioException {
+      throw const UbusException('Unable to download router configuration backup');
+    }
+    final data = response.data;
+    if (data is! List<int> ||
+        data.length < 2 ||
+        data[0] != 0x1f ||
+        data[1] != 0x8b) {
+      throw const UbusException('Router did not return a valid gzip backup archive');
+    }
+    return Uint8List.fromList(data);
   }
 
   @override

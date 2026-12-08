@@ -2,19 +2,25 @@
 
 A cross-platform Flutter client for managing OpenWrt routers on Android and iOS.
 
-## Project status
+## Current capabilities
 
-The repository is being initialized. The first milestone establishes the Flutter application shell, WrtPulse-inspired design tokens, and the feature-first architecture. Router data must come from the connected router; demo values must never be presented as live telemetry.
+The app connects directly to an OpenWrt router through its existing ubus/JSON-RPC and UCI interfaces. It does not install a custom daemon or backend on the router.
 
-## Planned capabilities
+- Router profiles, authenticated sessions and explicit disconnect
+- System dashboard, resource status, interface state and DHCP renewal
+- Connected devices, searchable device list and static DHCP reservations
+- Wi-Fi radio, SSID, encryption and password management
+- Firewall rule and port-forward CRUD
+- WAN/LAN DHCP, static IPv4, DNS and PPPoE configuration
+- Live interface throughput sampling and five-minute history charts
+- Hostname, timezone and NTP server configuration
+- Configuration backup export and validated restore
+- Firmware upload, compatibility validation and sysupgrade
+- Existing WireGuard interface up/down and SQM queue enable/disable
 
-- Router profiles and LuCI/ubus authentication
-- System dashboard and interface status
-- Connected devices
-- Wi-Fi and wireless radio management
-- Network, firewall, and traffic information
-- System maintenance and firmware operations
-- Optional integrations such as WireGuard and SQM when detected
+Optional OpenWrt packages and ubus permissions are detected at runtime. Some functions require the standard LuCI rpcd-mod-file access rules and the LuCI backup CGI endpoint. Firmware flashing is deliberately blocked when OpenWrt rejects the image; the app does not offer a force-flash bypass.
+
+The file picker requires iOS 14 or newer. Android release builds and unsigned iOS Simulator builds are produced by GitHub Actions.
 
 ## Architecture
 

@@ -1,0 +1,145 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:openwrt_app/core/network/router_rpc_client.dart';
+import 'package:openwrt_app/features/routers/data/router_management_data_source.dart';
+
+void main() {
+  group('RouterManagementDataSource', () {
+    test('maps UCI sections and filters by section type', () async {
+      final rpc = _Rpc((method, args) => {
+        'values': {
+          'cfg1': {'.type': 'rule', 'name': 'Allow DNS', 'proto': 'tcp udp'},
+          'cfg2': {'.type': 'redirect', 'name': 'Web', 'src_dport': '8080'},
+        },
+      });
+      final result = await RouterManagementDataSource(rpc)
+          .loadSections('sid', 'firewall', types: {'rule'});
+      expect(result, hasLength(1));
+      expect(result.single.name, 'cfg1');
+      expect(result.single.options['name'], 'Allow DNS');
+    });
+
+    test('rejects unsafe UCI package before RPC', () async {
+      final rpc = _Rpc((method, args) => const {});
+      await expectLater(
+        RouterManagementDataSource(rpc).loadSections('sid', '../firewall'),
+        throwsArgumentError,
+      );
+      expect(rpc.calls, isEmpty);
+    });
+
+    test('validates static interface and saves then commits and reloads', () async {
+      final rpc = _Rpc((method, args) => const {});
+      await RouterManagementDataSource(rpc).updateNetworkInterface(
+        sessionId: 'sid', section: 'lan', protocol: 'static',
+        ipAddress: '192.168.1.1', netmask: '255.255.255.0',
+        gateway: '192.168.1.254', dns: ['1.1.1.1', '2606:4700:4700::1111'],
+      );
+      expect(rpc.calls.map((c) => c.method),
+        ['set', 'commit', 'reload_config']);
+    });
+
+    test('rejects malformed IP before making an RPC call', () async {
+      final rpc = _Rpc((method, args) => const {});
+      await expectLater(
+        RouterManagementDataSource(rpc).updateNetworkInterface(
+          sessionId: 'sid', section: 'lan', protocol: 'static',
+          ipAddress: '999.1.1.1', netmask: '255.255.255.0',
+        ),
+        throwsArgumentError,
+      );
+      expect(rpc.calls, isEmpty);
+    });
+
+    test('rejects invalid firewall ports before making an RPC call', () async {
+      final rpc = _Rpc((method, args) => const {});
+      await expectLater(
+        RouterManagementDataSource(rpc).addSection(
+          sessionId: 'sid',
+          config: 'firewall',
+          type: 'rule',
+          values: {
+            'name': 'Bad port',
+            'src': 'wan',
+            'proto': 'tcp',
+            'dest_port': '70000',
+            'target': 'ACCEPT',
+          },
+        ),
+        throwsArgumentError,
+      );
+      expect(rpc.calls, isEmpty);
+    });
+
+    test('saves PPPoE credentials and custom DNS', () async {
+      final rpc = _Rpc((method, args) => const {});
+      await RouterManagementDataSource(rpc).updateNetworkInterface(
+        sessionId: 'sid',
+        section: 'wan',
+        protocol: 'pppoe',
+        pppoeUsername: 'user@example',
+        pppoePassword: 'secret',
+        dns: ['1.1.1.1', '2606:4700:4700::1111'],
+      );
+      final values = rpc.calls.first.args['values'] as Map;
+      expect(values['proto'], 'pppoe');
+      expect(values['username'], 'user@example');
+      expect(values['password'], 'secret');
+      expect(values['peerdns'], '0');
+      expect(values['dns'], ['1.1.1.1', '2606:4700:4700::1111']);
+      expect(rpc.calls.map((call) => call.method), ['set', 'commit', 'reload_config']);
+    });
+
+    test('validates existing port forward options before updating', () async {
+      final rpc = _Rpc((method, args) => const {});
+      await RouterManagementDataSource(rpc).saveSection(
+        sessionId: 'sid',
+        config: 'firewall',
+        section: 'cfg123',
+        values: {
+          'name': 'Web',
+          'src': 'wan',
+          'dest': 'lan',
+          'proto': 'tcp',
+          'target': 'DNAT',
+          'src_dport': '443',
+          'dest_ip': '192.168.1.10',
+          'dest_port': '443',
+        },
+        reloadFirewall: true,
+      );
+      expect(rpc.calls.map((call) => call.method), ['set', 'commit', 'reload_config']);
+    });
+
+    test('reads per-interface byte counters', () async {
+      final rpc = _Rpc((method, args) => {
+        'interface': [
+          {'interface': 'wan', 'statistics': {
+            'rx_bytes': 1200, 'tx_bytes': 3400,
+            'rx_packets': 12, 'tx_packets': 34,
+          }},
+        ],
+      });
+      final result = await RouterManagementDataSource(rpc).loadTraffic('sid');
+      expect(result.single.name, 'wan');
+      expect(result.single.rxBytes, 1200);
+      expect(result.single.txBytes, 3400);
+    });
+  });
+}
+
+class _Rpc implements RouterRpcClient {
+  _Rpc(this.handler);
+  final Map<String, dynamic> Function(String, Map<String, dynamic>) handler;
+  final calls = <({String method, Map<String, dynamic> args})>[];
+
+  @override
+  Future<Map<String, dynamic>> call({
+    required String sessionId,
+    required String object,
+    required String method,
+    Map<String, dynamic> arguments = const {},
+  }) async {
+    calls.add((method: method, args: arguments));
+    return handler(method, arguments);
+  }
+}

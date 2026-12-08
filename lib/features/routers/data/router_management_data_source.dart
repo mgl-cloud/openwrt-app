@@ -19,6 +19,7 @@ class InterfaceTraffic {
     required this.txBytes,
     required this.rxPackets,
     required this.txPackets,
+    required this.sampledAt,
   });
 
   final String name;
@@ -26,6 +27,19 @@ class InterfaceTraffic {
   final int txBytes;
   final int rxPackets;
   final int txPackets;
+  final DateTime sampledAt;
+}
+
+class TrafficHistoryPoint {
+  const TrafficHistoryPoint({
+    required this.sampledAt,
+    required this.rxBytesPerSecond,
+    required this.txBytesPerSecond,
+  });
+
+  final DateTime sampledAt;
+  final double rxBytesPerSecond;
+  final double txBytesPerSecond;
 }
 
 class RouterManagementDataSource {
@@ -73,6 +87,13 @@ class RouterManagementDataSource {
     _validatePackage(config);
     _validateSection(section);
     if (values.isEmpty) throw ArgumentError('No configuration values supplied');
+    if (config == 'firewall') {
+      final type = values.containsKey('src_dport') || values.containsKey('dest_ip')
+          ? 'redirect'
+          : 'rule';
+      _validateFirewallValues(type, values);
+    }
+    if (config == 'system' || config == 'sqm') reloadNetwork = true;
     for (final key in values.keys) {
       if (!RegExp(r'^[a-zA-Z0-9_]+$').hasMatch(key)) {
         throw ArgumentError('Invalid UCI option name');
@@ -89,20 +110,7 @@ class RouterManagementDataSource {
       },
     );
     await _commit(sessionId, config);
-    if (reloadNetwork) {
-      await _rpc.call(
-        sessionId: sessionId,
-        object: 'network',
-        method: 'reload',
-      );
-    }
-    if (reloadFirewall) {
-      await _rpc.call(
-        sessionId: sessionId,
-        object: 'firewall',
-        method: 'reload',
-      );
-    }
+    if (reloadNetwork || reloadFirewall) await _reloadConfig(sessionId);
   }
 
   Future<String> addSection({
@@ -113,6 +121,7 @@ class RouterManagementDataSource {
     bool reloadFirewall = false,
   }) async {
     _validatePackage(config);
+    if (config == 'firewall') _validateFirewallValues(type, values);
     if (!RegExp(r'^[a-zA-Z0-9_]+$').hasMatch(type)) {
       throw ArgumentError('Invalid UCI section type');
     }
@@ -137,12 +146,8 @@ class RouterManagementDataSource {
       );
     }
     await _commit(sessionId, config);
-    if (reloadFirewall) {
-      await _rpc.call(
-        sessionId: sessionId,
-        object: 'firewall',
-        method: 'reload',
-      );
+    if (reloadFirewall || config == 'system' || config == 'sqm') {
+      await _reloadConfig(sessionId);
     }
     return section;
   }
@@ -162,13 +167,7 @@ class RouterManagementDataSource {
       arguments: {'config': config, 'section': section},
     );
     await _commit(sessionId, config);
-    if (reloadFirewall) {
-      await _rpc.call(
-        sessionId: sessionId,
-        object: 'firewall',
-        method: 'reload',
-      );
-    }
+    if (reloadFirewall) await _reloadConfig(sessionId);
   }
 
   Future<void> updateNetworkInterface({
@@ -178,6 +177,8 @@ class RouterManagementDataSource {
     String? ipAddress,
     String? netmask,
     String? gateway,
+    String? pppoeUsername,
+    String? pppoePassword,
     List<String> dns = const [],
   }) async {
     _validateSection(section);
@@ -206,7 +207,26 @@ class RouterManagementDataSource {
         'dns': dns,
       });
     } else if (protocol == 'dhcp') {
-      values['peerdns'] = '1';
+      values['peerdns'] = dns.isEmpty ? '1' : '0';
+      if (dns.isNotEmpty && dns.any((server) => !_isIpAddress(server))) {
+        throw ArgumentError('Enter valid DNS server addresses');
+      }
+      if (dns.isNotEmpty) values['dns'] = dns;
+    } else if (protocol == 'pppoe') {
+      final username = pppoeUsername?.trim() ?? '';
+      final password = pppoePassword ?? '';
+      if (username.isEmpty || password.isEmpty) {
+        throw ArgumentError('PPPoE username and password are required');
+      }
+      if (dns.any((server) => !_isIpAddress(server))) {
+        throw ArgumentError('Enter valid DNS server addresses');
+      }
+      values.addAll({
+        'username': username,
+        'password': password,
+        'peerdns': dns.isEmpty ? '1' : '0',
+        if (dns.isNotEmpty) 'dns': dns,
+      });
     }
     await saveSection(
       sessionId: sessionId,
@@ -258,6 +278,13 @@ class RouterManagementDataSource {
         section: ntp.first.name,
         values: {'server': ntpServers},
       );
+    } else {
+      await addSection(
+        sessionId: sessionId,
+        config: 'system',
+        type: 'timeserver',
+        values: {'server': ntpServers},
+      );
     }
   }
 
@@ -282,9 +309,109 @@ class RouterManagementDataSource {
         txBytes: _integer(statistics['tx_bytes']),
         rxPackets: _integer(statistics['rx_packets']),
         txPackets: _integer(statistics['tx_packets']),
+        sampledAt: DateTime.now(),
       ));
     }
     return List.unmodifiable(result);
+  }
+
+  Future<void> _reloadConfig(String sessionId) async {
+    await _rpc.call(
+      sessionId: sessionId,
+      object: 'uci',
+      method: 'reload_config',
+    );
+  }
+
+  void _validateFirewallValues(String type, Map<String, dynamic> values) {
+    if (type != 'rule' && type != 'redirect') {
+      throw ArgumentError('Only firewall rules and port forwards are supported');
+    }
+    final allowed = type == 'rule'
+        ? {'name', 'src', 'dest', 'proto', 'target', 'dest_port'}
+        : {
+            'name',
+            'src',
+            'dest',
+            'proto',
+            'target',
+            'src_dport',
+            'dest_ip',
+            'dest_port',
+          };
+    if (values.keys.any((key) => !allowed.contains(key))) {
+      throw ArgumentError('Unsupported firewall option');
+    }
+    final name = values['name']?.toString() ?? '';
+    if (name.isNotEmpty &&
+        (name.length > 64 ||
+            name.contains(RegExp(r'[\x00-\x1F\x7F]')))) {
+      throw ArgumentError(
+        'Firewall entry name must be printable and at most 64 characters',
+      );
+    }
+    for (final key in ['src', 'dest']) {
+      final zone = values[key]?.toString() ?? '';
+      if (zone.isNotEmpty &&
+          !RegExp(r'^[a-zA-Z0-9_*.-]{1,32}$').hasMatch(zone)) {
+        throw ArgumentError('Invalid firewall zone');
+      }
+    }
+    const protocols = {
+      'tcp',
+      'udp',
+      'tcp udp',
+      'all',
+      'icmp',
+      'esp',
+      'ah',
+      'udplite',
+      'sctp',
+    };
+    final protocol = values['proto']?.toString() ?? 'tcp';
+    if (!protocols.contains(protocol)) {
+      throw ArgumentError('Unsupported firewall protocol');
+    }
+    final target = values['target']?.toString() ??
+        (type == 'redirect' ? 'DNAT' : 'ACCEPT');
+    final targets = type == 'redirect'
+        ? {'DNAT'}
+        : {'ACCEPT', 'REJECT', 'DROP'};
+    if (!targets.contains(target)) {
+      throw ArgumentError('Unsupported firewall target');
+    }
+    final portKeys =
+        type == 'redirect' ? ['src_dport', 'dest_port'] : ['dest_port'];
+    for (final key in portKeys) {
+      final value = values[key]?.toString() ?? '';
+      if (value.isNotEmpty && !_validPort(value)) {
+        throw ArgumentError('Invalid port or port range');
+      }
+    }
+    if (type == 'redirect') {
+      final address = values['dest_ip']?.toString() ?? '';
+      if (!_isIpv4(address)) {
+        throw ArgumentError(
+          'Port forwarding requires a valid internal IPv4 address',
+        );
+      }
+      if ((values['src_dport']?.toString() ?? '').isEmpty ||
+          (values['dest_port']?.toString() ?? '').isEmpty) {
+        throw ArgumentError('External and internal ports are required');
+      }
+    }
+  }
+
+  bool _validPort(String value) {
+    final parts = value.split('-');
+    if (parts.length > 2) return false;
+    final numbers = parts.map(int.tryParse).toList();
+    if (numbers.any(
+      (number) => number == null || number < 1 || number > 65535,
+    )) {
+      return false;
+    }
+    return numbers.length == 1 || numbers[0]! <= numbers[1]!;
   }
 
   Future<void> _commit(String sessionId, String config) async {
@@ -321,7 +448,9 @@ class RouterManagementDataSource {
   }
 
   bool _isIpAddress(String value) =>
-      _isIpv4(value) || (value.contains(':') && RegExp(r'^[0-9a-fA-F:]+$').hasMatch(value));
+      _isIpv4(value) ||
+      (value.contains(':') &&
+          RegExp(r'^[0-9a-fA-F:]+$').hasMatch(value));
 
   String _string(dynamic value) => value == null ? '' : value.toString();
 

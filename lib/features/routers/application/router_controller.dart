@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,6 +8,8 @@ import '../../authentication/data/ubus_auth_data_source.dart';
 import '../../wireless/data/wireless_data_source.dart';
 import '../data/router_overview_data_source.dart';
 import '../data/device_management_data_source.dart';
+import '../data/router_management_data_source.dart';
+import '../data/router_system_transfer_data_source.dart';
 import '../data/router_profile_repository.dart';
 import '../domain/router_profile.dart';
 
@@ -24,6 +27,15 @@ class RouterState {
     this.overview,
     this.wirelessRadios = const [],
     this.staticDhcpLeases = const [],
+    this.firewallRules = const [],
+    this.firewallRedirects = const [],
+    this.networkSections = const [],
+    this.systemSections = const [],
+    this.wireguardSections = const [],
+    this.sqmSections = const [],
+    this.traffic = const [],
+    this.trafficRates = const {},
+    this.trafficHistory = const {},
     this.loading = true,
     this.busy = false,
     this.error,
@@ -35,6 +47,15 @@ class RouterState {
   final RouterOverview? overview;
   final List<WirelessRadio> wirelessRadios;
   final List<StaticDhcpLease> staticDhcpLeases;
+  final List<UciSection> firewallRules;
+  final List<UciSection> firewallRedirects;
+  final List<UciSection> networkSections;
+  final List<UciSection> systemSections;
+  final List<UciSection> wireguardSections;
+  final List<UciSection> sqmSections;
+  final List<InterfaceTraffic> traffic;
+  final Map<String, TrafficHistoryPoint> trafficRates;
+  final Map<String, List<TrafficHistoryPoint>> trafficHistory;
   final bool loading;
   final bool busy;
   final String? error;
@@ -48,6 +69,15 @@ class RouterState {
     RouterOverview? overview,
     List<WirelessRadio>? wirelessRadios,
     List<StaticDhcpLease>? staticDhcpLeases,
+    List<UciSection>? firewallRules,
+    List<UciSection>? firewallRedirects,
+    List<UciSection>? networkSections,
+    List<UciSection>? systemSections,
+    List<UciSection>? wireguardSections,
+    List<UciSection>? sqmSections,
+    List<InterfaceTraffic>? traffic,
+    Map<String, TrafficHistoryPoint>? trafficRates,
+    Map<String, List<TrafficHistoryPoint>>? trafficHistory,
     bool? loading,
     bool? busy,
     String? error,
@@ -64,6 +94,15 @@ class RouterState {
       overview: clearOverview ? null : overview ?? this.overview,
       wirelessRadios: wirelessRadios ?? this.wirelessRadios,
       staticDhcpLeases: staticDhcpLeases ?? this.staticDhcpLeases,
+      firewallRules: firewallRules ?? this.firewallRules,
+      firewallRedirects: firewallRedirects ?? this.firewallRedirects,
+      networkSections: networkSections ?? this.networkSections,
+      systemSections: systemSections ?? this.systemSections,
+      wireguardSections: wireguardSections ?? this.wireguardSections,
+      sqmSections: sqmSections ?? this.sqmSections,
+      traffic: traffic ?? this.traffic,
+      trafficRates: trafficRates ?? this.trafficRates,
+      trafficHistory: trafficHistory ?? this.trafficHistory,
       loading: loading ?? this.loading,
       busy: busy ?? this.busy,
       error: clearError ? null : error ?? this.error,
@@ -76,6 +115,8 @@ class RouterState {
 class RouterController extends Notifier<RouterState> {
   UbusClient? _activeClient;
   String? _activeSessionId;
+  Timer? _trafficTimer;
+  bool _trafficRefreshing = false;
 
   RouterProfileRepository get _repository =>
       ref.read(routerProfileRepositoryProvider);
@@ -83,6 +124,7 @@ class RouterController extends Notifier<RouterState> {
   @override
   RouterState build() {
     ref.onDispose(() {
+      _trafficTimer?.cancel();
       unawaited(_releaseActiveSession());
     });
     Future<void>.microtask(loadProfiles);
@@ -90,6 +132,8 @@ class RouterController extends Notifier<RouterState> {
   }
 
   Future<void> _releaseActiveSession() async {
+    _trafficTimer?.cancel();
+    _trafficTimer = null;
     final client = _activeClient;
     final sessionId = _activeSessionId;
     _activeClient = null;
@@ -140,6 +184,9 @@ class RouterController extends Notifier<RouterState> {
       clearConnectedName: true,
       wirelessRadios: const [],
       staticDhcpLeases: const [],
+      traffic: const [],
+      trafficRates: const {},
+      trafficHistory: const {},
     );
     try {
       final client = UbusClient(routerUrl: profile.url);
@@ -152,6 +199,7 @@ class RouterController extends Notifier<RouterState> {
       final overview = await RouterOverviewDataSource(client).load(session.id);
       final wireless = await _readWireless(client, session.id);
       final staticLeases = await _readStaticLeases(client, session.id);
+      final management = await _readManagement(client, session.id);
       if (!ref.mounted) {
         try {
           await UbusAuthDataSource(client).logout(session.id);
@@ -163,11 +211,19 @@ class RouterController extends Notifier<RouterState> {
       }
       _activeClient = client;
       _activeSessionId = session.id;
+      _startTrafficPolling();
       state = state.copyWith(
         connectedName: profile.name,
         overview: overview,
         wirelessRadios: wireless,
         staticDhcpLeases: staticLeases,
+        firewallRules: management.rules,
+        firewallRedirects: management.redirects,
+        networkSections: management.network,
+        systemSections: management.system,
+        wireguardSections: management.wireguard,
+        sqmSections: management.sqm,
+        traffic: management.traffic,
         selectedTab: 0,
         busy: false,
         clearError: true,
@@ -203,11 +259,19 @@ class RouterController extends Notifier<RouterState> {
       final overview = await RouterOverviewDataSource(client).load(sessionId);
       final wireless = await _readWireless(client, sessionId);
       final staticLeases = await _readStaticLeases(client, sessionId);
+      final management = await _readManagement(client, sessionId);
       if (!ref.mounted) return;
       state = state.copyWith(
         overview: overview,
         wirelessRadios: wireless,
         staticDhcpLeases: staticLeases,
+        firewallRules: management.rules,
+        firewallRedirects: management.redirects,
+        networkSections: management.network,
+        systemSections: management.system,
+        wireguardSections: management.wireguard,
+        sqmSections: management.sqm,
+        traffic: management.traffic,
         busy: false,
         clearError: true,
       );
@@ -270,8 +334,10 @@ class RouterController extends Notifier<RouterState> {
         interfaceName: networkInterface.name,
         enabled: enabled,
       );
+      await Future<void>.delayed(const Duration(seconds: 1));
+      final overview = await RouterOverviewDataSource(client).load(sessionId);
       if (!ref.mounted) return null;
-      state = state.copyWith(busy: false);
+      state = state.copyWith(overview: overview, busy: false);
       return 'Interface ${networkInterface.name} ${enabled ? "enabled" : "disabled"}';
     } catch (error) {
       if (!ref.mounted) return null;
@@ -520,6 +586,304 @@ class RouterController extends Notifier<RouterState> {
       return await WirelessDataSource(client).load(sessionId);
     } catch (_) {
       return const [];
+    }
+  }
+
+
+  Future<({List<UciSection> rules, List<UciSection> redirects,
+    List<UciSection> network, List<UciSection> system,
+    List<UciSection> wireguard, List<UciSection> sqm,
+    List<InterfaceTraffic> traffic})> _readManagement(
+    UbusClient client, String sessionId,
+  ) async {
+    final source = RouterManagementDataSource(client);
+    Future<List<UciSection>> optional(String config, Set<String>? types) async {
+      try { return await source.loadSections(sessionId, config, types: types); }
+      catch (_) { return const []; }
+    }
+    List<InterfaceTraffic> traffic;
+    try { traffic = await source.loadTraffic(sessionId); }
+    catch (_) { traffic = const []; }
+    final values = await Future.wait([
+      optional('firewall', {'rule'}),
+      optional('firewall', {'redirect'}),
+      optional('network', {'interface'}),
+      optional('system', {'system', 'timeserver'}),
+      optional('network', null),
+      optional('sqm', null),
+    ]);
+    return (rules: values[0], redirects: values[1], network: values[2],
+      system: values[3], wireguard: values[4].where((section) => section.options['proto'] == 'wireguard' || section.type.startsWith('wireguard_')).toList(), sqm: values[5], traffic: traffic);
+  }
+
+  Future<String?> saveFirewallEntry({
+    UciSection? existing, required String type,
+    required Map<String, dynamic> values,
+  }) async {
+    final client = _activeClient; final sessionId = _activeSessionId;
+    if (client == null || sessionId == null || state.busy) return null;
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      final source = RouterManagementDataSource(client);
+      if (existing == null) {
+        await source.addSection(sessionId: sessionId, config: 'firewall',
+          type: type, values: values, reloadFirewall: true);
+      } else {
+        await source.saveSection(sessionId: sessionId, config: 'firewall',
+          section: existing.name, values: values, reloadFirewall: true);
+      }
+      final data = await _readManagement(client, sessionId);
+      if (!ref.mounted) return null;
+      state = state.copyWith(firewallRules: data.rules,
+        firewallRedirects: data.redirects, busy: false);
+      return existing == null ? 'Firewall entry added' : 'Firewall entry updated';
+    } catch (error) {
+      if (!ref.mounted) return null;
+      state = state.copyWith(busy: false, error: 'Firewall update failed: $error');
+      return null;
+    }
+  }
+
+  Future<String?> removeFirewallEntry(UciSection entry) async {
+    final client = _activeClient; final sessionId = _activeSessionId;
+    if (client == null || sessionId == null || state.busy) return null;
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      await RouterManagementDataSource(client).removeSection(
+        sessionId: sessionId, config: 'firewall', section: entry.name,
+        reloadFirewall: true);
+      final data = await _readManagement(client, sessionId);
+      if (!ref.mounted) return null;
+      state = state.copyWith(firewallRules: data.rules,
+        firewallRedirects: data.redirects, busy: false);
+      return 'Firewall entry removed';
+    } catch (error) {
+      if (!ref.mounted) return null;
+      state = state.copyWith(busy: false, error: 'Firewall removal failed: $error');
+      return null;
+    }
+  }
+
+  Future<String?> saveNetworkInterface({
+    required String section, required String protocol,
+    String? ipAddress, String? netmask, String? gateway,
+    String? pppoeUsername, String? pppoePassword,
+    List<String> dns = const [],
+  }) async {
+    final client = _activeClient; final sessionId = _activeSessionId;
+    if (client == null || sessionId == null || state.busy) return null;
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      await RouterManagementDataSource(client).updateNetworkInterface(
+        sessionId: sessionId, section: section, protocol: protocol,
+        ipAddress: ipAddress, netmask: netmask, gateway: gateway,
+        pppoeUsername: pppoeUsername, pppoePassword: pppoePassword, dns: dns);
+      await Future<void>.delayed(const Duration(seconds: 2));
+      final overview = await RouterOverviewDataSource(client).load(sessionId);
+      final data = await _readManagement(client, sessionId);
+      if (!ref.mounted) return null;
+      state = state.copyWith(overview: overview,
+        networkSections: data.network, traffic: data.traffic, busy: false);
+      return 'Network settings saved. Reconnect if the interface address changed.';
+    } catch (error) {
+      if (!ref.mounted) return null;
+      state = state.copyWith(busy: false, error: 'Network update failed: $error');
+      return null;
+    }
+  }
+
+  Future<String?> saveSystemSettings({
+    required String section, required String hostname,
+    required String timezone, required String zonename,
+    required List<String> ntpServers,
+  }) async {
+    final client = _activeClient; final sessionId = _activeSessionId;
+    if (client == null || sessionId == null || state.busy) return null;
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      await RouterManagementDataSource(client).updateSystemSettings(
+        sessionId: sessionId, section: section, hostname: hostname,
+        timezone: timezone, zonename: zonename, ntpServers: ntpServers);
+      final overview = await RouterOverviewDataSource(client).load(sessionId);
+      final data = await _readManagement(client, sessionId);
+      if (!ref.mounted) return null;
+      state = state.copyWith(overview: overview, systemSections: data.system,
+        busy: false);
+      return 'System settings saved';
+    } catch (error) {
+      if (!ref.mounted) return null;
+      state = state.copyWith(busy: false, error: 'System settings update failed: $error');
+      return null;
+    }
+  }
+
+  Future<String?> setSqmEnabled(UciSection section, bool enabled) async {
+    final client = _activeClient;
+    final sessionId = _activeSessionId;
+    if (client == null || sessionId == null || state.busy) return null;
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      await RouterManagementDataSource(client).saveSection(
+        sessionId: sessionId,
+        config: 'sqm',
+        section: section.name,
+        values: {'enabled': enabled ? '1' : '0'},
+      );
+      final data = await _readManagement(client, sessionId);
+      if (!ref.mounted) return null;
+      state = state.copyWith(sqmSections: data.sqm, busy: false);
+      return enabled ? 'SQM enabled' : 'SQM disabled';
+    } catch (error) {
+      if (!ref.mounted) return null;
+      state = state.copyWith(busy: false, error: 'Could not update SQM: $error');
+      return null;
+    }
+  }
+
+  void _startTrafficPolling() {
+    _trafficTimer?.cancel();
+    _trafficTimer = Timer.periodic(
+      const Duration(seconds: 5),
+      (_) => unawaited(refreshTraffic()),
+    );
+  }
+
+  Future<void> refreshTraffic() async {
+    final client = _activeClient;
+    final sessionId = _activeSessionId;
+    if (client == null || sessionId == null || state.busy || _trafficRefreshing) return;
+    _trafficRefreshing = true;
+    try {
+      final next = await RouterManagementDataSource(client).loadTraffic(sessionId);
+      if (!ref.mounted) return;
+      final previous = {for (final item in state.traffic) item.name: item};
+      final rates = <String, TrafficHistoryPoint>{};
+      final history = <String, List<TrafficHistoryPoint>>{
+        for (final entry in state.trafficHistory.entries)
+          entry.key: List<TrafficHistoryPoint>.from(entry.value),
+      };
+      for (final item in next) {
+        final old = previous[item.name];
+        if (old == null) continue;
+        final seconds = item.sampledAt.difference(old.sampledAt).inMilliseconds / 1000;
+        if (seconds <= 0) continue;
+        final sample = TrafficHistoryPoint(
+          sampledAt: item.sampledAt,
+          rxBytesPerSecond: item.rxBytes >= old.rxBytes
+              ? (item.rxBytes - old.rxBytes) / seconds
+              : 0,
+          txBytesPerSecond: item.txBytes >= old.txBytes
+              ? (item.txBytes - old.txBytes) / seconds
+              : 0,
+        );
+        rates[item.name] = sample;
+        final points = history.putIfAbsent(item.name, () => []);
+        points.add(sample);
+        if (points.length > 60) points.removeRange(0, points.length - 60);
+      }
+      state = state.copyWith(
+        traffic: next,
+        trafficRates: rates,
+        trafficHistory: history,
+      );
+    } catch (error) {
+      if (ref.mounted) state = state.copyWith(error: 'Traffic statistics unavailable: $error');
+    } finally {
+      _trafficRefreshing = false;
+    }
+  }
+
+  Future<Uint8List?> exportConfigurationBackup() async {
+    final client = _activeClient;
+    final sessionId = _activeSessionId;
+    if (client == null || sessionId == null || state.busy) return null;
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      final bytes = await RouterSystemTransferDataSource(client).createBackup(sessionId);
+      if (!ref.mounted) return null;
+      state = state.copyWith(busy: false);
+      return bytes;
+    } catch (error) {
+      if (!ref.mounted) return null;
+      state = state.copyWith(busy: false, error: 'Backup failed: $error');
+      return null;
+    }
+  }
+
+  Future<String?> validateConfigurationRestore(Stream<Uint8List> bytes) async {
+    final client = _activeClient;
+    final sessionId = _activeSessionId;
+    if (client == null || sessionId == null || state.busy) return null;
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      final listing = await RouterSystemTransferDataSource(client)
+          .uploadAndValidateBackup(sessionId, bytes);
+      if (!ref.mounted) return null;
+      state = state.copyWith(busy: false);
+      return listing;
+    } catch (error) {
+      if (!ref.mounted) return null;
+      state = state.copyWith(busy: false, error: 'Backup validation failed: $error');
+      return null;
+    }
+  }
+
+  Future<String?> applyConfigurationRestore() async {
+    final client = _activeClient;
+    final sessionId = _activeSessionId;
+    if (client == null || sessionId == null || state.busy) return null;
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      await RouterSystemTransferDataSource(client).restoreBackup(sessionId);
+      if (!ref.mounted) return null;
+      state = state.copyWith(busy: false);
+      return 'Backup restored. Router is rebooting; reconnect after it starts.';
+    } catch (error) {
+      if (!ref.mounted) return null;
+      final message = error.toString().contains('Unable to communicate with router')
+          ? 'The router connection closed during restore/reboot. Keep it powered on and reconnect after it restarts.'
+          : 'Restore failed: $error';
+      state = state.copyWith(busy: false, error: message);
+      return null;
+    }
+  }
+
+  Future<String?> validateFirmwareImage(Stream<Uint8List> bytes) async {
+    final client = _activeClient;
+    final sessionId = _activeSessionId;
+    if (client == null || sessionId == null || state.busy) return null;
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      final message = await RouterSystemTransferDataSource(client)
+          .uploadAndValidateFirmware(sessionId, bytes);
+      if (!ref.mounted) return null;
+      state = state.copyWith(busy: false);
+      return message;
+    } catch (error) {
+      if (!ref.mounted) return null;
+      state = state.copyWith(busy: false, error: 'Firmware validation failed: $error');
+      return null;
+    }
+  }
+
+  Future<String?> startFirmwareUpgrade({required bool keepSettings}) async {
+    final client = _activeClient;
+    final sessionId = _activeSessionId;
+    if (client == null || sessionId == null || state.busy) return null;
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      await RouterSystemTransferDataSource(client).startFirmwareUpgrade(
+        sessionId, keepSettings: keepSettings);
+      if (!ref.mounted) return null;
+      state = state.copyWith(busy: false);
+      return 'Upgrade command submitted. Do not power off the router; wait several minutes before reconnecting.';
+    } catch (error) {
+      if (!ref.mounted) return null;
+      final message = error.toString().contains('Unable to communicate with router')
+          ? 'The router connection closed while starting sysupgrade. Keep it powered on and wait several minutes before reconnecting.'
+          : 'Upgrade request returned an error: $error';
+      state = state.copyWith(busy: false, error: message);
+      return null;
     }
   }
 

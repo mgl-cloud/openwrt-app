@@ -14,6 +14,7 @@ import 'screens/router_dashboard_screen.dart';
 import 'screens/router_devices_screen.dart';
 import 'screens/router_system_screen.dart';
 import 'screens/router_wifi_screen.dart';
+import 'screens/router_management_screen.dart';
 
 class RouterConnectionScreen extends ConsumerStatefulWidget {
   const RouterConnectionScreen({super.key});
@@ -452,6 +453,11 @@ class _RouterConnectionScreenState
                   selectedIcon: Icon(Icons.settings),
                   label: 'System',
                 ),
+                NavigationDestination(
+                  icon: Icon(Icons.tune_outlined),
+                  selectedIcon: Icon(Icons.tune),
+                  label: 'Manage',
+                ),
               ],
             )
           : null,
@@ -522,6 +528,7 @@ class _RouterConnectionScreenState
                 onReboot: _confirmReboot,
                 onDisconnect: _disconnect,
               ),
+              RouterManagementScreen(state: state),
             ],
           ),
         ),
