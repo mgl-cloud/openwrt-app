@@ -8,6 +8,10 @@ import '../../wireless/data/wireless_data_source.dart';
 import '../data/router_overview_data_source.dart';
 import '../data/router_profile_repository.dart';
 import '../domain/router_profile.dart';
+import 'screens/router_dashboard_screen.dart';
+import 'screens/router_devices_screen.dart';
+import 'screens/router_system_screen.dart';
+import 'screens/router_wifi_screen.dart';
 
 class RouterConnectionScreen extends StatefulWidget {
   const RouterConnectionScreen({super.key});
@@ -436,6 +440,7 @@ class _RouterConnectionScreenState extends State<RouterConnectionScreen> {
   }
 
   Widget _buildConnectedPage() {
+    final overview = _overview!;
     return Column(
       children: [
         if (_busy) const LinearProgressIndicator(minHeight: 2),
@@ -444,463 +449,37 @@ class _RouterConnectionScreenState extends State<RouterConnectionScreen> {
           child: IndexedStack(
             index: _selectedTab,
             children: [
-              _buildDashboard(),
-              _buildDevicesPage(),
-              _buildWifiPage(),
-              _buildSystemPage(),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildDashboard() {
-    final overview = _overview!;
-    final colors = Theme.of(context).colorScheme;
-    final activeInterfaces =
-        overview.interfaces.where((item) => item.isUp).length;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Router overview',
-                    style: Theme.of(context).textTheme.headlineMedium),
-                  const SizedBox(height: 4),
-                  Text(
-                    overview.hostname.isEmpty
-                        ? 'Your OpenWrt network at a glance'
-                        : overview.hostname,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const WrtStatusPill(label: 'Connected'),
-          ],
-        ),
-        const SizedBox(height: 18),
-        WrtCard(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.router, color: colors.primary),
-                  const SizedBox(width: 8),
-                  const Text('Router', style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                  )),
-                  const Spacer(),
-                  WrtStatusPill(
-                    label: 'Online',
-                    icon: Icons.circle,
-                    color: colors.primary,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 18),
-              Text(
-                overview.model.isEmpty ? _connectedName! : overview.model,
-                style: Theme.of(context).textTheme.headlineMedium,
-              ),
-              const SizedBox(height: 5),
-              WrtMonoText(
-                overview.firmware.isEmpty
-                    ? 'OpenWrt'
-                    : overview.firmware,
-              ),
-              const SizedBox(height: 18),
-              Row(
-                children: [
-                  Icon(Icons.schedule, size: 16,
-                    color: colors.onSurfaceVariant),
-                  const SizedBox(width: 7),
-                  Text('Uptime  ${_formatUptime(overview.uptime)}',
-                    style: Theme.of(context).textTheme.bodySmall),
-                ],
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 22),
-        const WrtSectionHeader(
-          title: 'Network at a glance',
-          subtitle: 'Live information reported by your router',
-        ),
-        GridView.count(
-          crossAxisCount: 2,
-          crossAxisSpacing: 10,
-          mainAxisSpacing: 10,
-          childAspectRatio: 1.45,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          children: [
-            WrtMetricCard(
-              label: 'Connected devices',
-              value: '${overview.clients.length}',
-              icon: Icons.devices_outlined,
-              detail: 'DHCP leases',
-            ),
-            WrtMetricCard(
-              label: 'Active interfaces',
-              value: '$activeInterfaces',
-              icon: Icons.account_tree_outlined,
-              detail: 'of ${overview.interfaces.length} interfaces',
-            ),
-            WrtMetricCard(
-              label: 'Wi-Fi radios',
-              value: '${_wirelessRadios.length}',
-              icon: Icons.wifi,
-              detail: 'Detected radios',
-            ),
-            WrtMetricCard(
-              label: 'Firmware',
-              value: overview.firmware.isEmpty ? '—' : 'Ready',
-              icon: Icons.system_update_alt,
-              detail: overview.kernel.isEmpty ? 'OpenWrt' : overview.kernel,
-            ),
-          ],
-        ),
-        const SizedBox(height: 22),
-        WrtSectionHeader(
-          title: 'Wi-Fi radios',
-          subtitle: 'Control wireless radios',
-          trailing: TextButton(
-            onPressed: () => setState(() => _selectedTab = 2),
-            child: const Text('Manage'),
-          ),
-        ),
-        if (_wirelessRadios.isEmpty)
-          const WrtCard(
-            child: ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(Icons.wifi_off),
-              title: Text('Wireless status unavailable'),
-              subtitle: Text(
-                'The router account may not have access to network.wireless.',
-              ),
-            ),
-          )
-        else
-          for (final radio in _wirelessRadios)
-            _radioCard(radio, compact: true),
-        const SizedBox(height: 22),
-        WrtSectionHeader(
-          title: 'Network interfaces',
-          trailing: TextButton(
-            onPressed: _refreshOverview,
-            child: const Text('Refresh'),
-          ),
-        ),
-        _interfaceCard(),
-      ],
-    );
-  }
-
-  Widget _buildDevicesPage() {
-    final clients = _overview!.clients;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-      children: [
-        Text('Connected devices',
-          style: Theme.of(context).textTheme.headlineMedium),
-        const SizedBox(height: 5),
-        Text(
-          '${clients.length} DHCP leases reported by your router',
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: 18),
-        if (clients.isEmpty)
-          const WrtCard(
-            child: ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(Icons.devices_other),
-              title: Text('No DHCP lease data'),
-              subtitle: Text(
-                'No active leases were returned, or DHCP RPC access is unavailable.',
-              ),
-            ),
-          )
-        else
-          WrtCard(
-            padding: EdgeInsets.zero,
-            child: Column(
-              children: [
-                for (var index = 0; index < clients.length; index++) ...[
-                  if (index > 0) const Divider(height: 1, indent: 64),
-                  ListTile(
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16, vertical: 6,
-                    ),
-                    leading: CircleAvatar(
-                      backgroundColor: Theme.of(context)
-                          .colorScheme.surfaceContainerHigh,
-                      child: const Icon(Icons.devices_outlined),
-                    ),
-                    title: Text(
-                      clients[index].hostname.isEmpty
-                          ? 'Unknown device'
-                          : clients[index].hostname,
-                    ),
-                    subtitle: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const SizedBox(height: 4),
-                        WrtMonoText(clients[index].ipAddress),
-                        const SizedBox(height: 2),
-                        WrtMonoText(clients[index].macAddress,
-                          fontSize: 11),
-                      ],
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                  ),
-                ],
-              ],
-            ),
-          ),
-      ],
-    );
-  }
-
-  Widget _buildWifiPage() {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-      children: [
-        Text('Wi-Fi management',
-          style: Theme.of(context).textTheme.headlineMedium),
-        const SizedBox(height: 5),
-        Text(
-          'Wireless radio status and controls from OpenWrt',
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: 18),
-        if (_wirelessRadios.isEmpty)
-          const WrtCard(
-            child: ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(Icons.wifi_off),
-              title: Text('No wireless radios found'),
-              subtitle: Text(
-                'Refresh the router or check wireless RPC permissions.',
-              ),
-            ),
-          )
-        else
-          for (final radio in _wirelessRadios)
-            _radioCard(radio),
-      ],
-    );
-  }
-
-  Widget _radioCard(WirelessRadio radio, {bool compact = false}) {
-    final colors = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: WrtCard(
-        padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
-        child: Column(
-          children: [
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              secondary: Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: colors.primary.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(13),
+              RouterDashboardScreen(
+                overview: overview,
+                connectedName: _connectedName ?? 'OpenWrt',
+                wirelessRadios: _wirelessRadios,
+                busy: _busy,
+                onRefresh: _refreshOverview,
+                onManageWifi: () => setState(() => _selectedTab = 2),
+                onToggleRadio: (radio) => _setWirelessEnabled(
+                  radio,
+                  !radio.enabled,
                 ),
-                child: Icon(Icons.wifi, color: colors.primary),
               ),
-              title: Text(radio.device,
-                style: const TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: Text([
-                if (radio.channel.isNotEmpty) 'Channel ${radio.channel}',
-                if (radio.bandwidth.isNotEmpty) radio.bandwidth,
-                radio.up ? 'Radio active' : 'Radio inactive',
-              ].join(' · ')),
-              value: radio.enabled,
-              onChanged: _busy
-                  ? null
-                  : (value) => _setWirelessEnabled(radio, value),
-            ),
-            if (radio.interfaces.isNotEmpty) ...[
-              const Divider(height: 14),
-              for (final iface in radio.interfaces)
-                Padding(
-                  padding: const EdgeInsets.only(top: 7),
-                  child: Row(
-                    children: [
-                      Icon(
-                        iface.up ? Icons.wifi : Icons.wifi_off,
-                        size: 18,
-                        color: iface.up ? colors.primary : colors.onSurfaceVariant,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              iface.ssid.isEmpty ? iface.name : iface.ssid,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            if (!compact || iface.mode.isNotEmpty)
-                              Text([
-                                if (iface.mode.isNotEmpty) iface.mode,
-                                if (iface.encryption.isNotEmpty)
-                                  iface.encryption,
-                                if (iface.network.isNotEmpty) iface.network,
-                              ].join(' · '),
-                                style: Theme.of(context).textTheme.bodySmall),
-                          ],
-                        ),
-                      ),
-                      WrtStatusPill(
-                        label: iface.up ? 'Up' : 'Down',
-                        icon: iface.up ? Icons.check_circle : Icons.cancel,
-                        color: iface.up ? colors.primary : colors.error,
-                      ),
-                    ],
-                  ),
+              RouterDevicesScreen(overview: overview),
+              RouterWifiScreen(
+                radios: _wirelessRadios,
+                busy: _busy,
+                onToggle: (radio) => _setWirelessEnabled(
+                  radio,
+                  !radio.enabled,
                 ),
+              ),
+              RouterSystemScreen(
+                overview: overview,
+                connectedName: _connectedName ?? '',
+                onOpenThemeSettings: _openThemeSettings,
+                onSwitchRouter: _showRouterPicker,
+              ),
             ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSystemPage() {
-    final overview = _overview!;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-      children: [
-        Text('System & settings',
-          style: Theme.of(context).textTheme.headlineMedium),
-        const SizedBox(height: 5),
-        Text(
-          'Router information and app preferences',
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: 18),
-        WrtCard(
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              _systemInfoTile('Model', overview.model, Icons.router_outlined),
-              const Divider(height: 1, indent: 56),
-              _systemInfoTile('Board', overview.boardName,
-                Icons.developer_board_outlined),
-              const Divider(height: 1, indent: 56),
-              _systemInfoTile('Firmware', overview.firmware,
-                Icons.system_update_alt),
-              const Divider(height: 1, indent: 56),
-              _systemInfoTile('Kernel', overview.kernel,
-                Icons.terminal),
-              const Divider(height: 1, indent: 56),
-              _systemInfoTile('Hostname', overview.hostname,
-                Icons.computer_outlined),
-              const Divider(height: 1, indent: 56),
-              _systemInfoTile('Uptime', _formatUptime(overview.uptime),
-                Icons.schedule),
-            ],
-          ),
-        ),
-        const SizedBox(height: 20),
-        const WrtSectionHeader(title: 'App preferences'),
-        WrtCard(
-          padding: EdgeInsets.zero,
-          child: ListTile(
-            leading: const Icon(Icons.palette_outlined),
-            title: const Text('Theme & appearance'),
-            subtitle: const Text('Dark mode, light mode and accent colors'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: _openThemeSettings,
-          ),
-        ),
-        const SizedBox(height: 20),
-        const WrtSectionHeader(title: 'Session'),
-        WrtCard(
-          padding: EdgeInsets.zero,
-          child: ListTile(
-            leading: const Icon(Icons.swap_horiz),
-            title: const Text('Switch router'),
-            subtitle: Text(_connectedName ?? ''),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: _showRouterPicker,
           ),
         ),
       ],
-    );
-  }
-
-  Widget _systemInfoTile(String title, String value, IconData icon) {
-    return ListTile(
-      leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
-      title: Text(title),
-      subtitle: WrtMonoText(value.isEmpty ? '—' : value),
-    );
-  }
-
-  Widget _interfaceCard() {
-    final interfaces = _overview!.interfaces;
-    final colors = Theme.of(context).colorScheme;
-    if (interfaces.isEmpty) {
-      return const WrtCard(
-        child: ListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text('No interface data available'),
-          subtitle: Text('Check router RPC permissions.'),
-        ),
-      );
-    }
-    return WrtCard(
-      padding: EdgeInsets.zero,
-      child: Column(
-        children: [
-          for (var index = 0; index < interfaces.length; index++) ...[
-            if (index > 0) const Divider(height: 1, indent: 58),
-            ListTile(
-              leading: Icon(
-                interfaces[index].isUp
-                    ? Icons.check_circle
-                    : Icons.cancel_outlined,
-                color: interfaces[index].isUp
-                    ? colors.primary
-                    : colors.error,
-              ),
-              title: Text(
-                interfaces[index].name.isEmpty
-                    ? 'Interface'
-                    : interfaces[index].name,
-              ),
-              subtitle: WrtMonoText([
-                interfaces[index].device,
-                interfaces[index].ipv4Address,
-              ].where((value) => value.isNotEmpty).join(' · ')),
-              trailing: Text(interfaces[index].isUp ? 'Up' : 'Down',
-                style: Theme.of(context).textTheme.bodySmall),
-            ),
-          ],
-        ],
-      ),
     );
   }
 
@@ -1013,13 +592,5 @@ class _RouterConnectionScreenState extends State<RouterConnectionScreen> {
     );
   }
 
-  String _formatUptime(int? seconds) {
-    if (seconds == null || seconds < 0) return '—';
-    final days = seconds ~/ 86400;
-    final hours = (seconds % 86400) ~/ 3600;
-    final minutes = (seconds % 3600) ~/ 60;
-    if (days > 0) return '${days}d ${hours}h';
-    if (hours > 0) return '${hours}h ${minutes}m';
-    return '${minutes}m';
-  }
+
 }
