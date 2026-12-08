@@ -6,6 +6,7 @@ import '../../../core/network/ubus_client.dart';
 import '../../authentication/data/ubus_auth_data_source.dart';
 import '../../wireless/data/wireless_data_source.dart';
 import '../data/router_overview_data_source.dart';
+import '../data/device_management_data_source.dart';
 import '../data/router_profile_repository.dart';
 import '../domain/router_profile.dart';
 
@@ -22,6 +23,7 @@ class RouterState {
     this.connectedName,
     this.overview,
     this.wirelessRadios = const [],
+    this.staticDhcpLeases = const [],
     this.loading = true,
     this.busy = false,
     this.error,
@@ -32,6 +34,7 @@ class RouterState {
   final String? connectedName;
   final RouterOverview? overview;
   final List<WirelessRadio> wirelessRadios;
+  final List<StaticDhcpLease> staticDhcpLeases;
   final bool loading;
   final bool busy;
   final String? error;
@@ -44,6 +47,7 @@ class RouterState {
     String? connectedName,
     RouterOverview? overview,
     List<WirelessRadio>? wirelessRadios,
+    List<StaticDhcpLease>? staticDhcpLeases,
     bool? loading,
     bool? busy,
     String? error,
@@ -59,6 +63,7 @@ class RouterState {
           : connectedName ?? this.connectedName,
       overview: clearOverview ? null : overview ?? this.overview,
       wirelessRadios: wirelessRadios ?? this.wirelessRadios,
+      staticDhcpLeases: staticDhcpLeases ?? this.staticDhcpLeases,
       loading: loading ?? this.loading,
       busy: busy ?? this.busy,
       error: clearError ? null : error ?? this.error,
@@ -134,6 +139,7 @@ class RouterController extends Notifier<RouterState> {
       clearOverview: true,
       clearConnectedName: true,
       wirelessRadios: const [],
+      staticDhcpLeases: const [],
     );
     try {
       final client = UbusClient(routerUrl: profile.url);
@@ -145,6 +151,7 @@ class RouterController extends Notifier<RouterState> {
       connectingSessionId = session.id;
       final overview = await RouterOverviewDataSource(client).load(session.id);
       final wireless = await _readWireless(client, session.id);
+      final staticLeases = await _readStaticLeases(client, session.id);
       if (!ref.mounted) {
         try {
           await UbusAuthDataSource(client).logout(session.id);
@@ -160,6 +167,7 @@ class RouterController extends Notifier<RouterState> {
         connectedName: profile.name,
         overview: overview,
         wirelessRadios: wireless,
+        staticDhcpLeases: staticLeases,
         selectedTab: 0,
         busy: false,
         clearError: true,
@@ -194,10 +202,12 @@ class RouterController extends Notifier<RouterState> {
     try {
       final overview = await RouterOverviewDataSource(client).load(sessionId);
       final wireless = await _readWireless(client, sessionId);
+      final staticLeases = await _readStaticLeases(client, sessionId);
       if (!ref.mounted) return;
       state = state.copyWith(
         overview: overview,
         wirelessRadios: wireless,
+        staticDhcpLeases: staticLeases,
         busy: false,
         clearError: true,
       );
@@ -331,6 +341,75 @@ class RouterController extends Notifier<RouterState> {
         busy: false,
         error: 'Could not update Wi-Fi security: $error',
       );
+      return null;
+    }
+  }
+
+  Future<List<StaticDhcpLease>> _readStaticLeases(
+    UbusClient client,
+    String sessionId,
+  ) async {
+    try {
+      return await DeviceManagementDataSource(client).load(sessionId);
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<String?> saveStaticDhcpLease({
+    StaticDhcpLease? existing,
+    required String name,
+    required String macAddress,
+    required String ipAddress,
+  }) async {
+    final client = _activeClient;
+    final sessionId = _activeSessionId;
+    if (client == null || sessionId == null || state.busy) return null;
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      final source = DeviceManagementDataSource(client);
+      if (existing == null) {
+        await source.add(
+          sessionId: sessionId,
+          name: name,
+          macAddress: macAddress,
+          ipAddress: ipAddress,
+        );
+      } else {
+        await source.update(
+          sessionId: sessionId,
+          lease: existing,
+          name: name,
+          macAddress: macAddress,
+          ipAddress: ipAddress,
+        );
+      }
+      final leases = await source.load(sessionId);
+      if (!ref.mounted) return null;
+      state = state.copyWith(staticDhcpLeases: leases, busy: false);
+      return existing == null ? 'Static DHCP reservation added' : 'Reservation updated';
+    } catch (error) {
+      if (!ref.mounted) return null;
+      state = state.copyWith(busy: false, error: 'Could not save reservation: $error');
+      return null;
+    }
+  }
+
+  Future<String?> removeStaticDhcpLease(StaticDhcpLease lease) async {
+    final client = _activeClient;
+    final sessionId = _activeSessionId;
+    if (client == null || sessionId == null || state.busy) return null;
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      final source = DeviceManagementDataSource(client);
+      await source.remove(sessionId: sessionId, lease: lease);
+      final leases = await source.load(sessionId);
+      if (!ref.mounted) return null;
+      state = state.copyWith(staticDhcpLeases: leases, busy: false);
+      return 'Static DHCP reservation removed';
+    } catch (error) {
+      if (!ref.mounted) return null;
+      state = state.copyWith(busy: false, error: 'Could not remove reservation: $error');
       return null;
     }
   }

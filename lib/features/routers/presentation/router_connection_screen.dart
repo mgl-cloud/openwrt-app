@@ -313,7 +313,29 @@ class _RouterConnectionScreenState
                     _setWirelessEnabled(radio, !radio.enabled),
                 onRenewDhcp: _renewDhcpLease,
               ),
-              RouterDevicesScreen(overview: overview),
+              RouterDevicesScreen(
+                overview: overview,
+                staticDhcpLeases: state.staticDhcpLeases,
+                busy: state.busy,
+                onSaveReservation: ({
+                  existing,
+                  required name,
+                  required macAddress,
+                  required ipAddress,
+                }) async {
+                  final message = await _controller.saveStaticDhcpLease(
+                    existing: existing,
+                    name: name,
+                    macAddress: macAddress,
+                    ipAddress: ipAddress,
+                  );
+                  if (message != null && mounted) _showMessage(message);
+                },
+                onRemoveReservation: (lease) async {
+                  final message = await _controller.removeStaticDhcpLease(lease);
+                  if (message != null && mounted) _showMessage(message);
+                },
+              ),
               RouterWifiScreen(
                 radios: state.wirelessRadios,
                 busy: state.busy,

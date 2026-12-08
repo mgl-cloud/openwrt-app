@@ -1,0 +1,108 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:openwrt_app/core/network/router_rpc_client.dart';
+import 'package:openwrt_app/features/routers/data/device_management_data_source.dart';
+
+void main() {
+  group('DeviceManagementDataSource', () {
+    test('maps static DHCP host reservations', () async {
+      final rpc = _Rpc();
+      rpc.getResult = {
+        'values': {
+          'cfg001': {
+            '.type': 'host',
+            'name': 'NAS',
+            'mac': 'aa:bb:cc:dd:ee:ff',
+            'ip': '192.168.1.20',
+          },
+          'cfg002': {' .type': 'interface'},
+        },
+      };
+      final leases = await DeviceManagementDataSource(rpc).load('sid');
+      expect(leases, hasLength(1));
+      expect(leases.single.section, 'cfg001');
+      expect(leases.single.name, 'NAS');
+      expect(leases.single.macAddress, 'AA:BB:CC:DD:EE:FF');
+    });
+
+    test('creates and commits a validated static reservation', () async {
+      final rpc = _Rpc()..addResult = {'section': 'cfg123'};
+      await DeviceManagementDataSource(rpc).add(
+        sessionId: 'sid',
+        name: 'NAS',
+        macAddress: 'aa:bb:cc:dd:ee:ff',
+        ipAddress: '192.168.1.20',
+      );
+      expect(rpc.calls.map((call) => call['method']), [
+        'add', 'set', 'commit', 'reload',
+      ]);
+      expect(rpc.calls[1]['arguments']['values'], {
+        'name': 'NAS',
+        'mac': 'AA:BB:CC:DD:EE:FF',
+        'ip': '192.168.1.20',
+      });
+    });
+
+    test('rejects malformed addresses without making RPC calls', () async {
+      final rpc = _Rpc();
+      await expectLater(
+        DeviceManagementDataSource(rpc).add(
+          sessionId: 'sid',
+          name: 'NAS',
+          macAddress: 'not-a-mac',
+          ipAddress: '192.168.1.20',
+        ),
+        throwsArgumentError,
+      );
+      await expectLater(
+        DeviceManagementDataSource(rpc).add(
+          sessionId: 'sid',
+          name: 'NAS',
+          macAddress: 'AA:BB:CC:DD:EE:FF',
+          ipAddress: '192.168.001.20',
+        ),
+        throwsArgumentError,
+      );
+      expect(rpc.calls, isEmpty);
+    });
+
+    test('rejects unsafe section names before deleting', () async {
+      final rpc = _Rpc();
+      await expectLater(
+        DeviceManagementDataSource(rpc).remove(
+          sessionId: 'sid',
+          lease: const StaticDhcpLease(
+            section: '../host',
+            name: 'NAS',
+            macAddress: 'AA:BB:CC:DD:EE:FF',
+            ipAddress: '192.168.1.20',
+          ),
+        ),
+        throwsArgumentError,
+      );
+      expect(rpc.calls, isEmpty);
+    });
+  });
+}
+
+class _Rpc implements RouterRpcClient {
+  final calls = <Map<String, dynamic>>[];
+  Map<String, dynamic> getResult = const {};
+  Map<String, dynamic> addResult = const {};
+
+  @override
+  Future<Map<String, dynamic>> call({
+    required String sessionId,
+    required String object,
+    required String method,
+    Map<String, dynamic> arguments = const {},
+  }) async {
+    calls.add({
+      'object': object,
+      'method': method,
+      'arguments': arguments,
+    });
+    if (method == 'get') return getResult;
+    if (method == 'add') return addResult;
+    return const {};
+  }
+}

@@ -2,13 +2,30 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design_system/wrt_components.dart';
 import '../../data/router_overview_data_source.dart';
+import '../../data/device_management_data_source.dart';
 
 enum _DeviceSort { hostname, ipAddress, leaseTime }
 
 class RouterDevicesScreen extends StatefulWidget {
-  const RouterDevicesScreen({required this.overview, super.key});
+  const RouterDevicesScreen({
+    required this.overview,
+    required this.staticDhcpLeases,
+    required this.busy,
+    required this.onSaveReservation,
+    required this.onRemoveReservation,
+    super.key,
+  });
 
   final RouterOverview overview;
+  final List<StaticDhcpLease> staticDhcpLeases;
+  final bool busy;
+  final Future<void> Function({
+    StaticDhcpLease? existing,
+    required String name,
+    required String macAddress,
+    required String ipAddress,
+  }) onSaveReservation;
+  final ValueChanged<StaticDhcpLease> onRemoveReservation;
 
   @override
   State<RouterDevicesScreen> createState() => _RouterDevicesScreenState();
@@ -134,6 +151,71 @@ class _RouterDevicesScreenState extends State<RouterDevicesScreen> {
           ],
         ),
         const SizedBox(height: 8),
+        WrtSectionHeader(
+          title: 'Static DHCP reservations',
+          subtitle: 'Keep selected devices on fixed IPv4 addresses',
+          trailing: TextButton.icon(
+            onPressed: busy ? null : () => _editReservation(context),
+            icon: const Icon(Icons.add, size: 18),
+            label: const Text('Add'),
+          ),
+        ),
+        if (staticDhcpLeases.isEmpty)
+          const WrtCard(
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.push_pin_outlined),
+              title: Text('No static reservations'),
+              subtitle: Text('Add a reservation to keep a device on the same LAN address.'),
+            ),
+          )
+        else
+          WrtCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                for (var index = 0; index < staticDhcpLeases.length; index++) ...[
+                  if (index > 0) const Divider(height: 1, indent: 16),
+                  ListTile(
+                    title: Text(staticDhcpLeases[index].name),
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        WrtMonoText(staticDhcpLeases[index].ipAddress),
+                        WrtMonoText(staticDhcpLeases[index].macAddress, fontSize: 11),
+                      ],
+                    ),
+                    trailing: Wrap(
+                      spacing: 0,
+                      children: [
+                        IconButton(
+                          tooltip: 'Edit reservation',
+                          onPressed: busy ? null : () => _editReservation(
+                            context,
+                            existing: staticDhcpLeases[index],
+                          ),
+                          icon: const Icon(Icons.edit_outlined),
+                        ),
+                        IconButton(
+                          tooltip: 'Remove reservation',
+                          onPressed: busy ? null : () => _confirmRemove(
+                            context,
+                            staticDhcpLeases[index],
+                          ),
+                          icon: const Icon(Icons.delete_outline),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        const SizedBox(height: 18),
+        const WrtSectionHeader(
+          title: 'Current DHCP leases',
+          subtitle: 'Devices currently reported by the router DHCP service',
+        ),
         if (clients.isEmpty)
           const WrtCard(
             child: ListTile(
@@ -168,6 +250,102 @@ class _RouterDevicesScreenState extends State<RouterDevicesScreen> {
           ),
       ],
     );
+  }
+
+  Future<void> _editReservation(
+    BuildContext context, {
+    StaticDhcpLease? existing,
+  }) async {
+    final name = TextEditingController(text: existing?.name ?? '');
+    final mac = TextEditingController(text: existing?.macAddress ?? '');
+    final ip = TextEditingController(text: existing?.ipAddress ?? '');
+    final values = await showDialog<({String name, String mac, String ip})>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(existing == null ? 'Add static reservation' : 'Edit reservation'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: name,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(
+                  labelText: 'Device name / note',
+                  hintText: 'Living room TV',
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: mac,
+                textCapitalization: TextCapitalization.characters,
+                decoration: const InputDecoration(
+                  labelText: 'MAC address',
+                  hintText: 'AA:BB:CC:DD:EE:FF',
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: ip,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Reserved IPv4 address',
+                  hintText: '192.168.1.50',
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, (
+              name: name.text,
+              mac: mac.text,
+              ip: ip.text,
+            )),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    name.dispose();
+    mac.dispose();
+    ip.dispose();
+    if (values == null || !mounted) return;
+    await onSaveReservation(
+      existing: existing,
+      name: values.name,
+      macAddress: values.mac,
+      ipAddress: values.ip,
+    );
+  }
+
+  Future<void> _confirmRemove(
+    BuildContext context,
+    StaticDhcpLease lease,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Remove reservation?'),
+        content: Text('Remove the fixed address for "${lease.name}"? The device will return to dynamic DHCP assignment.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Remove'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) onRemoveReservation(lease);
   }
 
   Widget _buildDeviceTile(BuildContext context, RouterClient client) {
