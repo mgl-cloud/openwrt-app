@@ -142,6 +142,8 @@ jobs:
           emulator-boot-timeout: 600
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -memory 2048 -cores 2 -no-snapshot -wipe-data
           disable-animations: true
+          env:
+            ANDROID_I_WANT_MY_TCG: 'yes'
           script: |
             set -euo pipefail
             adb wait-for-device
