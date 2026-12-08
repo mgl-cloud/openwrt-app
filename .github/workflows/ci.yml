@@ -134,6 +134,8 @@ jobs:
 
       - name: Boot emulator and capture verified app screen
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: 'yes'
         with:
           api-level: 34
           target: google_apis
@@ -142,9 +144,6 @@ jobs:
           emulator-boot-timeout: 600
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -memory 2048 -cores 2 -no-snapshot -wipe-data
           disable-animations: true
-        env:
-          ANDROID_I_WANT_MY_TCG: 'yes'
-        with:
           script: |
             set -euo pipefail
             adb wait-for-device
