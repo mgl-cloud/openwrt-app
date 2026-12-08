@@ -10,14 +10,18 @@ class OpenWrtApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = ref.watch(themeControllerProvider);
-    final accent = theme.preferences.accent;
+    final preferences = ref.watch(themeControllerProvider);
+    final mode = switch (preferences.mode) {
+      AppAppearanceMode.system => ThemeMode.system,
+      AppAppearanceMode.light => ThemeMode.light,
+      AppAppearanceMode.dark => ThemeMode.dark,
+    };
     return MaterialApp(
       title: 'WrtPulse',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light(accent),
-      darkTheme: AppTheme.dark(accent),
-      themeMode: theme.themeMode,
+      theme: AppTheme.light(preferences.accent),
+      darkTheme: AppTheme.dark(preferences.accent),
+      themeMode: mode,
       home: const RouterConnectionScreen(),
     );
   }
