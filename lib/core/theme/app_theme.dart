@@ -18,7 +18,6 @@ abstract final class AppTheme {
       onPrimary: isDark ? const Color(0xFF022C22) : Colors.white,
       secondary: isDark ? const Color(0xFF34D399) : const Color(0xFF0F766E),
       tertiary: isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309),
-      background: isDark ? const Color(0xFF0F1115) : const Color(0xFFF5F7FA),
       surface: isDark ? const Color(0xFF0F1115) : const Color(0xFFF5F7FA),
       surfaceDim: isDark ? const Color(0xFF090B0E) : const Color(0xFFE2E8F0),
       surfaceBright: isDark ? const Color(0xFF1E222B) : Colors.white,
