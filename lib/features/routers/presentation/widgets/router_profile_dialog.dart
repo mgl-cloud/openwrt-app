@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/router_profile.dart';
 
 class RouterProfileDialog extends StatefulWidget {
-  const RouterProfileDialog({super.key});
+  const RouterProfileDialog({this.profile, super.key});
+
+  final RouterProfile? profile;
 
   @override
   State<RouterProfileDialog> createState() => _RouterProfileDialogState();
@@ -15,6 +17,18 @@ class _RouterProfileDialogState extends State<RouterProfileDialog> {
   final _urlController = TextEditingController(text: 'http://192.168.1.1');
   final _usernameController = TextEditingController(text: 'root');
   final _passwordController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    final profile = widget.profile;
+    if (profile != null) {
+      _nameController.text = profile.name;
+      _urlController.text = profile.url;
+      _usernameController.text = profile.username;
+      _passwordController.text = profile.password;
+    }
+  }
 
   @override
   void dispose() {
@@ -42,7 +56,7 @@ class _RouterProfileDialogState extends State<RouterProfileDialog> {
     if (!_formKey.currentState!.validate()) return;
     Navigator.of(context).pop(
       RouterProfile(
-        id: DateTime.now().microsecondsSinceEpoch.toString(),
+        id: widget.profile?.id ?? DateTime.now().microsecondsSinceEpoch.toString(),
         name: _nameController.text.trim(),
         url: _urlController.text.trim(),
         username: _usernameController.text.trim(),
@@ -54,7 +68,7 @@ class _RouterProfileDialogState extends State<RouterProfileDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Add OpenWrt router'),
+      title: Text(widget.profile == null ? 'Add OpenWrt router' : 'Edit router'),
       content: Form(
         key: _formKey,
         child: SingleChildScrollView(
@@ -104,7 +118,7 @@ class _RouterProfileDialogState extends State<RouterProfileDialog> {
         ),
         FilledButton(
           onPressed: _save,
-          child: const Text('Save router'),
+          child: Text(widget.profile == null ? 'Save router' : 'Save changes'),
         ),
       ],
     );

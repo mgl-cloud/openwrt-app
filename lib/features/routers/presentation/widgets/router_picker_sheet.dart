@@ -8,6 +8,7 @@ class RouterPickerSheet extends StatelessWidget {
     required this.onConnect,
     required this.onAdd,
     required this.onRemove,
+    required this.onEdit,
     super.key,
   });
 
@@ -15,6 +16,7 @@ class RouterPickerSheet extends StatelessWidget {
   final ValueChanged<RouterProfile> onConnect;
   final VoidCallback onAdd;
   final ValueChanged<RouterProfile> onRemove;
+  final ValueChanged<RouterProfile> onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -44,13 +46,26 @@ class RouterPickerSheet extends StatelessWidget {
                   Navigator.pop(context);
                   onConnect(profile);
                 },
-                trailing: IconButton(
-                  tooltip: 'Remove router',
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: () {
-                    onRemove(profile);
-                    Navigator.pop(context);
-                  },
+                trailing: Wrap(
+                  spacing: 0,
+                  children: [
+                    IconButton(
+                      tooltip: 'Edit router',
+                      icon: const Icon(Icons.edit_outlined),
+                      onPressed: () {
+                        Navigator.pop(context);
+                        onEdit(profile);
+                      },
+                    ),
+                    IconButton(
+                      tooltip: 'Remove router',
+                      icon: const Icon(Icons.delete_outline),
+                      onPressed: () {
+                        onRemove(profile);
+                        Navigator.pop(context);
+                      },
+                    ),
+                  ],
                 ),
               ),
             const SizedBox(height: 8),

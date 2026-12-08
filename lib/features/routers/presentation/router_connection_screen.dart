@@ -42,6 +42,22 @@ class _RouterConnectionScreenState
     }
   }
 
+  Future<void> _editRouter(RouterProfile profile) async {
+    final updated = await showDialog<RouterProfile>(
+      context: context,
+      builder: (_) => RouterProfileDialog(profile: profile),
+    );
+    if (updated == null || !mounted) return;
+    try {
+      await _controller.saveProfile(updated);
+      if (mounted) {
+        _showMessage('Router profile updated. Reconnect to use changed credentials or address.');
+      }
+    } catch (error) {
+      if (mounted) _showMessage('Could not update router: $error');
+    }
+  }
+
   Future<void> _connect(RouterProfile profile) async {
     await _controller.connect(profile);
     if (!mounted) return;
@@ -243,6 +259,7 @@ class _RouterConnectionScreenState
         onConnect: _connect,
         onAdd: _addRouter,
         onRemove: _remove,
+        onEdit: _editRouter,
       ),
     );
   }
