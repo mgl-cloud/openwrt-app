@@ -136,6 +136,35 @@ void main() {
       expect(rpc.calls, isEmpty);
     });
 
+    test('updates SSID and security in one UCI commit and reload', () async {
+      final rpc = _FakeRpc();
+      await WirelessDataSource(rpc).setSettings(
+        sessionId: 'session', section: 'default_radio0', ssid: 'New Network',
+        encryption: 'psk2', password: 'strong-passphrase',
+      );
+      expect(rpc.calls, [
+        {'object': 'uci', 'method': 'set', 'arguments': {
+          'config': 'wireless', 'section': 'default_radio0',
+          'values': {'ssid': 'New Network', 'encryption': 'psk2', 'key': 'strong-passphrase'},
+        }},
+        {'object': 'uci', 'method': 'commit', 'arguments': {'config': 'wireless'}},
+        {'object': 'network', 'method': 'reload', 'arguments': <String, dynamic>{}},
+      ]);
+    });
+
+    test('rejects invalid SSID and password before RPC', () async {
+      final rpc = _FakeRpc();
+      await expectLater(WirelessDataSource(rpc).setSettings(
+        sessionId: 'session', section: 'default_radio0', ssid: ' ',
+        encryption: 'psk2', password: 'strong-passphrase',
+      ), throwsArgumentError);
+      await expectLater(WirelessDataSource(rpc).setSettings(
+        sessionId: 'session', section: 'default_radio0', ssid: 'Home',
+        encryption: 'psk2', password: 'weak',
+      ), throwsArgumentError);
+      expect(rpc.calls, isEmpty);
+    });
+
     test('uses up and down methods with the selected radio device', () async {
       final rpc = _FakeRpc();
       final source = WirelessDataSource(rpc);

@@ -64,6 +64,7 @@ class _RouterConnectionScreenState
         ? wirelessInterface.encryption
         : 'psk2';
     final passwordController = TextEditingController();
+    final ssidController = TextEditingController(text: wirelessInterface.ssid);
     var encryption = selectedEncryption;
     var obscurePassword = true;
     final settings = await showDialog<({String encryption, String password})>(
@@ -79,6 +80,13 @@ class _RouterConnectionScreenState
                 style: Theme.of(context).textTheme.titleSmall,
               ),
               const SizedBox(height: 14),
+              TextField(
+                controller: ssidController,
+                autofocus: true,
+                maxLength: 32,
+                decoration: const InputDecoration(labelText: 'Network name (SSID)'),
+              ),
+              const SizedBox(height: 8),
               DropdownButtonFormField<String>(
                 initialValue: encryption,
                 decoration: const InputDecoration(labelText: 'Security'),
@@ -145,9 +153,12 @@ class _RouterConnectionScreenState
       ),
     );
     passwordController.dispose();
+    final ssid = ssidController.text;
+    ssidController.dispose();
     if (settings == null || !mounted) return;
-    final message = await _controller.setWirelessSecurity(
+    final message = await _controller.updateWirelessSettings(
       wirelessInterface,
+      ssid: ssid,
       encryption: settings.encryption,
       password: settings.password,
     );
@@ -164,6 +175,23 @@ class _RouterConnectionScreenState
     bool enabled,
   ) async {
     final message = await _controller.setWirelessEnabled(radio, enabled);
+    if (message != null && mounted) _showMessage(message);
+  }
+
+  Future<void> _confirmReboot() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Reboot router?'),
+        content: const Text('The router will restart and all connected devices may temporarily lose network access.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Reboot')),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final message = await _controller.rebootRouter();
     if (message != null && mounted) _showMessage(message);
   }
 
@@ -348,6 +376,7 @@ class _RouterConnectionScreenState
                 connectedName: state.connectedName ?? '',
                 onOpenThemeSettings: _openThemeSettings,
                 onSwitchRouter: _showRouterPicker,
+                onReboot: _confirmReboot,
               ),
             ],
           ),

@@ -10,6 +10,7 @@ class RouterSystemScreen extends StatelessWidget {
     required this.connectedName,
     required this.onOpenThemeSettings,
     required this.onSwitchRouter,
+    required this.onReboot,
     super.key,
   });
 
@@ -17,6 +18,7 @@ class RouterSystemScreen extends StatelessWidget {
   final String connectedName;
   final VoidCallback onOpenThemeSettings;
   final VoidCallback onSwitchRouter;
+  final VoidCallback onReboot;
 
   @override
   Widget build(BuildContext context) {
@@ -89,6 +91,18 @@ class RouterSystemScreen extends StatelessWidget {
             subtitle: const Text('Dark mode, light mode and accent colors'),
             trailing: const Icon(Icons.chevron_right),
             onTap: onOpenThemeSettings,
+          ),
+        ),
+        const SizedBox(height: 20),
+        const WrtSectionHeader(title: 'Router power'),
+        WrtCard(
+          padding: EdgeInsets.zero,
+          child: ListTile(
+            leading: const Icon(Icons.restart_alt),
+            title: const Text('Reboot router'),
+            subtitle: const Text('Restart OpenWrt and temporarily disconnect clients'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: onReboot,
           ),
         ),
         const SizedBox(height: 20),

@@ -345,6 +345,61 @@ class RouterController extends Notifier<RouterState> {
     }
   }
 
+  Future<String?> updateWirelessSettings(
+    WirelessInterface wirelessInterface, {
+    required String ssid,
+    required String encryption,
+    required String password,
+  }) async {
+    final client = _activeClient;
+    final sessionId = _activeSessionId;
+    if (client == null || sessionId == null || state.busy) return null;
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      await WirelessDataSource(client).setSettings(
+        sessionId: sessionId,
+        section: wirelessInterface.section,
+        ssid: ssid,
+        encryption: encryption,
+        password: password,
+      );
+      await Future<void>.delayed(const Duration(seconds: 2));
+      final radios = await WirelessDataSource(client).load(sessionId);
+      if (!ref.mounted) return null;
+      state = state.copyWith(wirelessRadios: radios, busy: false);
+      return 'Wi-Fi settings updated';
+    } catch (error) {
+      if (!ref.mounted) return null;
+      state = state.copyWith(
+        busy: false,
+        error: 'Could not update Wi-Fi settings: $error',
+      );
+      return null;
+    }
+  }
+
+  Future<String?> rebootRouter() async {
+    final client = _activeClient;
+    final sessionId = _activeSessionId;
+    if (client == null || sessionId == null || state.busy) return null;
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      await client.call(
+        sessionId: sessionId,
+        object: 'system',
+        method: 'reboot',
+      );
+      return 'Reboot command sent. The router will disconnect while restarting.';
+    } catch (error) {
+      if (!ref.mounted) return null;
+      state = state.copyWith(
+        busy: false,
+        error: 'Could not reboot router: $error',
+      );
+      return null;
+    }
+  }
+
   Future<List<StaticDhcpLease>> _readStaticLeases(
     UbusClient client,
     String sessionId,

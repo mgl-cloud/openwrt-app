@@ -65,6 +65,31 @@ void main() {
       expect(rpc.calls, isEmpty);
     });
 
+    test('rejects multicast MAC addresses and reserved IPv4 values', () async {
+      final rpc = _Rpc();
+      for (final mac in ['01:00:5E:00:00:01', 'FF:FF:FF:FF:FF:FF']) {
+        await expectLater(DeviceManagementDataSource(rpc).add(
+          sessionId: 'sid', name: 'Device', macAddress: mac, ipAddress: '192.168.1.20',
+        ), throwsArgumentError);
+      }
+      await expectLater(DeviceManagementDataSource(rpc).add(
+        sessionId: 'sid', name: 'Device', macAddress: 'AA:BB:CC:DD:EE:FF', ipAddress: '224.0.0.1',
+      ), throwsArgumentError);
+      expect(rpc.calls, isEmpty);
+    });
+
+    test('rejects duplicate reserved MAC and IPv4 addresses', () async {
+      final rpc = _Rpc()..getResult = {'values': {
+        'cfg001': {'.type': 'host', 'name': 'NAS', 'mac': 'AA:BB:CC:DD:EE:FF', 'ip': '192.168.1.20'},
+      }};
+      await expectLater(DeviceManagementDataSource(rpc).add(
+        sessionId: 'sid', name: 'Laptop', macAddress: 'AA:BB:CC:DD:EE:FF', ipAddress: '192.168.1.21',
+      ), throwsArgumentError);
+      await expectLater(DeviceManagementDataSource(rpc).add(
+        sessionId: 'sid', name: 'Laptop', macAddress: 'AA:BB:CC:DD:EE:01', ipAddress: '192.168.1.20',
+      ), throwsArgumentError);
+    });
+
     test('rejects unsafe section names before deleting', () async {
       final rpc = _Rpc();
       await expectLater(
