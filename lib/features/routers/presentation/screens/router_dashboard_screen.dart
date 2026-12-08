@@ -14,6 +14,7 @@ class RouterDashboardScreen extends StatelessWidget {
     required this.onRefresh,
     required this.onManageWifi,
     required this.onToggleRadio,
+    required this.onRenewDhcp,
     super.key,
   });
 
@@ -24,6 +25,7 @@ class RouterDashboardScreen extends StatelessWidget {
   final VoidCallback onRefresh;
   final VoidCallback onManageWifi;
   final ValueChanged<WirelessRadio> onToggleRadio;
+  final ValueChanged<RouterInterface> onRenewDhcp;
 
   @override
   Widget build(BuildContext context) {
@@ -182,7 +184,7 @@ class RouterDashboardScreen extends StatelessWidget {
             child: const Text('Refresh'),
           ),
         ),
-        NetworkInterfaceCard(interfaces: overview.interfaces),
+        NetworkInterfaceCard(interfaces: overview.interfaces, busy: busy, onRenewDhcp: onRenewDhcp),
       ],
     );
   }

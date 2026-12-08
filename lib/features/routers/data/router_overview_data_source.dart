@@ -6,12 +6,17 @@ class RouterInterface {
     required this.isUp,
     required this.device,
     required this.ipv4Address,
+    required this.ipv6Addresses,
+    required this.protocol,
   });
 
   final String name;
   final bool isUp;
   final String device;
   final String ipv4Address;
+  final List<String> ipv6Addresses;
+  final String protocol;
+  bool get supportsDhcpRenew => protocol == 'dhcp';
 }
 
 class RouterClient {
@@ -140,7 +145,62 @@ class RouterOverviewDataSource {
       isUp: value['up'] == true,
       device: _string(value['device']),
       ipv4Address: address,
+      ipv6Addresses: _addresses(value['ipv6-address']),
+      protocol: _string(value['proto']),
     );
+  }
+
+  List<String> _addresses(dynamic value) {
+    if (value is! List) return const [];
+    return List.unmodifiable(value.whereType<Map>()
+        .map((entry) => _string(entry['address']))
+        .where((address) => address.isNotEmpty));
+  }
+
+  Future<void> renewDhcp({required String sessionId, required String interfaceName}) async {
+    final name = interfaceName.trim();
+    if (!RegExp(r'^[a-zA-Z0-9_]+
+        hostname: _string(value['hostname']),
+        ipAddress: _string(value['ipaddr']),
+        macAddress: _string(value['macaddr']),
+        expiresIn: _integer(value['expires']),
+      );
+
+  List<double> _loadAverage(dynamic value) {
+    if (value is! List) return const [];
+    return value.whereType<num>().map((item) => item / 65536).toList();
+  }
+
+  int _nestedInteger(Map<String, dynamic> source, String group, String key) {
+    final value = source[group];
+    if (value is! Map) return 0;
+    return _integer(value[key]) ?? 0;
+  }
+
+  String _releaseString(dynamic value) {
+    if (value is Map) {
+      final distribution = _string(value['distribution']);
+      final version = _string(value['version']);
+      final revision = _string(value['revision']);
+      return [distribution, version, revision]
+          .where((part) => part.isNotEmpty)
+          .join(' ');
+    }
+    return _string(value);
+  }
+
+  String _string(dynamic value) =>
+      value == null ? '' : value.toString();
+
+  int? _integer(dynamic value) {
+    if (value is int) return value;
+    return value == null ? null : int.tryParse(value.toString());
+  }
+}
+).hasMatch(name)) {
+      throw ArgumentError('Invalid network interface name');
+    }
+    await _rpc.call(sessionId: sessionId, object: 'network.interface.$name', method: 'renew');
   }
 
   RouterClient _mapClient(Map value) => RouterClient(

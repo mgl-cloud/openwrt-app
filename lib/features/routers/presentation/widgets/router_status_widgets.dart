@@ -125,9 +125,11 @@ class WirelessRadioCard extends StatelessWidget {
 }
 
 class NetworkInterfaceCard extends StatelessWidget {
-  const NetworkInterfaceCard({required this.interfaces, super.key});
+  const NetworkInterfaceCard({required this.interfaces, required this.busy, required this.onRenewDhcp, super.key});
 
   final List<RouterInterface> interfaces;
+  final bool busy;
+  final ValueChanged<RouterInterface> onRenewDhcp;
 
   @override
   Widget build(BuildContext context) {
@@ -161,14 +163,19 @@ class NetworkInterfaceCard extends StatelessWidget {
                     ? 'Interface'
                     : interfaces[index].name,
               ),
-              subtitle: WrtMonoText([
-                interfaces[index].device,
-                interfaces[index].ipv4Address,
-              ].where((value) => value.isNotEmpty).join(' · ')),
-              trailing: Text(
-                interfaces[index].isUp ? 'Up' : 'Down',
-                style: Theme.of(context).textTheme.bodySmall,
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  WrtMonoText([interfaces[index].device, interfaces[index].ipv4Address].where((value) => value.isNotEmpty).join(' · ')),
+                  if (interfaces[index].ipv6Addresses.isNotEmpty)
+                    WrtMonoText(interfaces[index].ipv6Addresses.join(' · '), fontSize: 10),
+                  if (interfaces[index].protocol.isNotEmpty)
+                    Text('Protocol: ${interfaces[index].protocol}', style: Theme.of(context).textTheme.bodySmall),
+                ],
               ),
+              trailing: interfaces[index].supportsDhcpRenew
+                  ? TextButton.icon(onPressed: busy ? null : () => onRenewDhcp(interfaces[index]), icon: const Icon(Icons.refresh, size: 16), label: const Text('Renew'))
+                  : Text(interfaces[index].isUp ? 'Up' : 'Down', style: Theme.of(context).textTheme.bodySmall),
             ),
           ],
         ],

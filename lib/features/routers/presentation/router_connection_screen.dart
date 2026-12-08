@@ -8,6 +8,7 @@ import '../application/router_controller.dart';
 import 'widgets/router_picker_sheet.dart';
 import 'widgets/router_profile_dialog.dart';
 import '../domain/router_profile.dart';
+import '../data/router_overview_data_source.dart';
 import 'screens/router_dashboard_screen.dart';
 import 'screens/router_devices_screen.dart';
 import 'screens/router_system_screen.dart';
@@ -150,6 +151,11 @@ class _RouterConnectionScreenState
       encryption: settings.encryption,
       password: settings.password,
     );
+    if (message != null && mounted) _showMessage(message);
+  }
+
+  Future<void> _renewDhcpLease(RouterInterface networkInterface) async {
+    final message = await _controller.renewDhcpLease(networkInterface);
     if (message != null && mounted) _showMessage(message);
   }
 
@@ -305,6 +311,7 @@ class _RouterConnectionScreenState
                 onManageWifi: () => _controller.selectTab(2),
                 onToggleRadio: (radio) =>
                     _setWirelessEnabled(radio, !radio.enabled),
+                onRenewDhcp: _renewDhcpLease,
               ),
               RouterDevicesScreen(overview: overview),
               RouterWifiScreen(

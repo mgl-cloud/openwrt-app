@@ -19,6 +19,9 @@ void main() {
       expect(overview.interfaces, hasLength(1));
       expect(overview.interfaces.single.name, 'lan');
       expect(overview.interfaces.single.ipv4Address, '192.168.1.1');
+      expect(overview.interfaces.single.ipv6Addresses, ['fd00::1']);
+      expect(overview.interfaces.single.protocol, 'dhcp');
+      expect(overview.interfaces.single.supportsDhcpRenew, isTrue);
       expect(overview.clients, hasLength(1));
       expect(overview.clients.single.hostname, 'laptop');
       expect(overview.clients.single.macAddress, 'AA:BB:CC:DD:EE:FF');
@@ -63,6 +66,10 @@ class _FakeRpcClient implements RouterRpcClient {
             'interface': 'lan',
             'up': true,
             'device': 'br-lan',
+            'proto': 'dhcp',
+            'ipv6-address': [
+              {'address': 'fd00::1'},
+            ],
             'ipv4-address': [
               {'address': '192.168.1.1'},
             ],
