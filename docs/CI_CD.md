@@ -39,3 +39,7 @@ git push origin v0.1.0
 ```
 
 The tag should only be created after the main branch checks are green.
+
+## Runtime UI verification
+
+The workflow intentionally does not boot an Android emulator or auto-commit screenshots. Emulator startup on hosted Linux runners has been unreliable and adds substantial CI time. Capture screenshots manually from a real device or a locally running emulator when preparing release documentation; do not treat a generated mockup as a runtime screenshot.

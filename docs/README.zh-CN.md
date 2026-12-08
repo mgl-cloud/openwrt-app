@@ -4,10 +4,6 @@
 
 [English README](../README.md) · [架构说明](ARCHITECTURE.md) · [UI 设计说明](UI_DESIGN.md) · [OpenWrt RPC 说明](OPENWRT_RPC.md)
 
-![OpenWrt App Android 实机运行截图](screenshots/router-manager.png)
-
-<sub>此图由 CI 在 Android 模拟器中启动真实 App 后自动截取，展示未连接路由器时的实际界面；不是绘制的示意图，也不包含虚构的路由器运行数据。</sub>
-
 ## 功能概览
 
 | 模块 | 功能 |
