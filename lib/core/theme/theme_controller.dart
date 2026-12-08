@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 enum AppAppearanceMode { system, light, dark }
@@ -106,3 +107,7 @@ class ThemeController extends ChangeNotifier {
     }
   }
 }
+
+final themeControllerProvider = ChangeNotifierProvider<ThemeController>(
+  (ref) => ThemeController(),
+);
