@@ -28,6 +28,11 @@ class UbusClient implements RouterRpcClient {
   final Uri _endpoint;
   int _requestId = 0;
 
+  /// Closes the underlying HTTP transport when a router session is released.
+  Future<void> close() async {
+    _dio.close(force: true);
+  }
+
   @override
   Future<Map<String, dynamic>> call({
     required String sessionId,

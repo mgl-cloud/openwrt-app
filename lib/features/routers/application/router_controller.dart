@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/ubus_client.dart';
@@ -75,8 +77,27 @@ class RouterController extends Notifier<RouterState> {
 
   @override
   RouterState build() {
+    ref.onDispose(() {
+      unawaited(_releaseActiveSession());
+    });
     Future<void>.microtask(loadProfiles);
     return const RouterState();
+  }
+
+  Future<void> _releaseActiveSession() async {
+    final client = _activeClient;
+    final sessionId = _activeSessionId;
+    _activeClient = null;
+    _activeSessionId = null;
+    if (client == null) return;
+    if (sessionId != null) {
+      try {
+        await UbusAuthDataSource(client).logout(sessionId);
+      } catch (_) {
+        // The router may already have expired or invalidated this session.
+      }
+    }
+    await client.close();
   }
 
   Future<void> loadProfiles() async {
@@ -104,6 +125,8 @@ class RouterController extends Notifier<RouterState> {
   }
 
   Future<void> connect(RouterProfile profile) async {
+    await _releaseActiveSession();
+    UbusClient? connectingClient;
     state = state.copyWith(
       busy: true,
       clearError: true,
@@ -113,13 +136,17 @@ class RouterController extends Notifier<RouterState> {
     );
     try {
       final client = UbusClient(routerUrl: profile.url);
+      connectingClient = client;
       final session = await UbusAuthDataSource(client).login(
         username: profile.username,
         password: profile.password,
       );
       final overview = await RouterOverviewDataSource(client).load(session.id);
       final wireless = await _readWireless(client, session.id);
-      if (!ref.mounted) return;
+      if (!ref.mounted) {
+        await client.close();
+        return;
+      }
       _activeClient = client;
       _activeSessionId = session.id;
       state = state.copyWith(
@@ -131,6 +158,7 @@ class RouterController extends Notifier<RouterState> {
         clearError: true,
       );
     } catch (error) {
+      if (connectingClient != null) await connectingClient.close();
       if (!ref.mounted) return;
       _activeClient = null;
       _activeSessionId = null;

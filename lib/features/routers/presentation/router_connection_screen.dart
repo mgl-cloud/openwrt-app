@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/design_system/wrt_components.dart';
 import '../../settings/presentation/theme_settings_screen.dart';
 import '../../wireless/data/wireless_data_source.dart';
-import 'router_controller.dart';
+import '../application/router_controller.dart';
+import 'widgets/router_picker_sheet.dart';
+import 'widgets/router_profile_dialog.dart';
 import '../domain/router_profile.dart';
 import 'screens/router_dashboard_screen.dart';
 import 'screens/router_devices_screen.dart';
@@ -21,119 +23,22 @@ class RouterConnectionScreen extends ConsumerStatefulWidget {
 
 class _RouterConnectionScreenState
     extends ConsumerState<RouterConnectionScreen> {
-  final _nameController = TextEditingController();
-  final _urlController = TextEditingController(text: 'http://192.168.1.1');
-  final _usernameController = TextEditingController(text: 'root');
-  final _passwordController = TextEditingController();
 
   RouterController get _controller =>
       ref.read(routerControllerProvider.notifier);
 
-  @override
-  void dispose() {
-    _nameController.dispose();
-    _urlController.dispose();
-    _usernameController.dispose();
-    _passwordController.dispose();
-    super.dispose();
-  }
-
   Future<void> _addRouter() async {
-    final formKey = GlobalKey<FormState>();
-    _nameController.clear();
-    _urlController.text = 'http://192.168.1.1';
-    _usernameController.text = 'root';
-    _passwordController.clear();
-    final saved = await showDialog<bool>(
+    final profile = await showDialog<RouterProfile>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Add OpenWrt router'),
-        content: Form(
-          key: formKey,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextFormField(
-                  controller: _nameController,
-                  decoration: const InputDecoration(labelText: 'Router name'),
-                  validator: (value) => value == null || value.trim().isEmpty
-                      ? 'Enter a name'
-                      : null,
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _urlController,
-                  keyboardType: TextInputType.url,
-                  decoration: const InputDecoration(
-                    labelText: 'Router URL',
-                    hintText: 'http://192.168.1.1',
-                  ),
-                  validator: _validateUrl,
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _usernameController,
-                  decoration: const InputDecoration(labelText: 'Username'),
-                  validator: (value) =>
-                      value == null || value.isEmpty ? 'Enter a username' : null,
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _passwordController,
-                  obscureText: true,
-                  decoration: const InputDecoration(labelText: 'Password'),
-                  validator: (value) =>
-                      value == null || value.isEmpty ? 'Enter a password' : null,
-                ),
-              ],
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (formKey.currentState!.validate()) {
-                Navigator.pop(dialogContext, true);
-              }
-            },
-            child: const Text('Save router'),
-          ),
-        ],
-      ),
+      builder: (_) => const RouterProfileDialog(),
     );
-
-    if (saved != true || !mounted) return;
-    final profile = RouterProfile(
-      id: DateTime.now().microsecondsSinceEpoch.toString(),
-      name: _nameController.text.trim(),
-      url: _urlController.text.trim(),
-      username: _usernameController.text.trim(),
-      password: _passwordController.text,
-    );
+    if (profile == null || !mounted) return;
     try {
       await _controller.saveProfile(profile);
       if (mounted) _showMessage('Router profile saved securely');
     } catch (error) {
       if (mounted) _showMessage('Could not save router: $error');
     }
-  }
-
-  String? _validateUrl(String? value) {
-    if (value == null || value.trim().isEmpty) return 'Enter a router URL';
-    final uri = Uri.tryParse(value.trim());
-    if (uri == null ||
-        !uri.hasAuthority ||
-        uri.host.isEmpty ||
-        !const ['http', 'https'].contains(uri.scheme) ||
-        uri.userInfo.isNotEmpty) {
-      return 'Use a valid http:// or https:// URL';
-    }
-    return null;
   }
 
   Future<void> _connect(RouterProfile profile) async {
@@ -161,54 +66,11 @@ class _RouterConnectionScreenState
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
-      builder: (sheetContext) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Your routers',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 12),
-              for (final profile in profiles)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const CircleAvatar(
-                    child: Icon(Icons.router_outlined),
-                  ),
-                  title: Text(profile.name),
-                  subtitle: Text(profile.url),
-                  onTap: () {
-                    Navigator.pop(sheetContext);
-                    _connect(profile);
-                  },
-                  trailing: IconButton(
-                    tooltip: 'Remove router',
-                    icon: const Icon(Icons.delete_outline),
-                    onPressed: () async {
-                      await _remove(profile);
-                      if (sheetContext.mounted) Navigator.pop(sheetContext);
-                    },
-                  ),
-                ),
-              const SizedBox(height: 8),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: () {
-                    Navigator.pop(sheetContext);
-                    _addRouter();
-                  },
-                  icon: const Icon(Icons.add),
-                  label: const Text('Add router'),
-                ),
-              ),
-            ],
-          ),
-        ),
+      builder: (_) => RouterPickerSheet(
+        profiles: profiles,
+        onConnect: _connect,
+        onAdd: _addRouter,
+        onRemove: _remove,
       ),
     );
   }
