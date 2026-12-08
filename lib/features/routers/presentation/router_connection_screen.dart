@@ -79,7 +79,7 @@ class _RouterConnectionScreenState
               ),
               const SizedBox(height: 14),
               DropdownButtonFormField<String>(
-                value: encryption,
+                initialValue: encryption,
                 decoration: const InputDecoration(labelText: 'Security'),
                 items: encryptionOptions.entries
                     .map(
