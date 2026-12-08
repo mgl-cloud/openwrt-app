@@ -8,8 +8,8 @@ class ThemeSettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final controller = ref.watch(themeControllerProvider);
-    final preferences = controller.preferences;
+    final preferences = ref.watch(themeControllerProvider);
+    final controller = ref.read(themeControllerProvider.notifier);
     final colors = Theme.of(context).colorScheme;
 
     return Scaffold(
