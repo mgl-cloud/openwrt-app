@@ -5,6 +5,7 @@ import '../../authentication/data/ubus_auth_data_source.dart';
 import '../data/router_profile_repository.dart';
 import '../domain/router_profile.dart';
 import '../data/router_overview_data_source.dart';
+import '../../wireless/data/wireless_data_source.dart';
 
 class RouterConnectionScreen extends StatefulWidget {
   const RouterConnectionScreen({super.key});
@@ -22,6 +23,7 @@ class _RouterConnectionScreenState extends State<RouterConnectionScreen> {
   List<RouterProfile> _profiles = const [];
   String? _connectedName;
   RouterOverview? _overview;
+  List<WirelessRadio> _wirelessRadios = const [];
   UbusClient? _activeClient;
   String? _activeSessionId;
   bool _loading = true;
@@ -171,10 +173,12 @@ class _RouterConnectionScreenState extends State<RouterConnectionScreen> {
         password: profile.password,
       );
       final overview = await RouterOverviewDataSource(client).load(session.id);
+      final wireless = await _readWireless(client, session.id);
       if (!mounted) return;
       setState(() {
         _connectedName = profile.name;
         _overview = overview;
+        _wirelessRadios = wireless;
         _activeClient = client;
         _activeSessionId = session.id;
         _busy = false;
@@ -199,9 +203,11 @@ class _RouterConnectionScreenState extends State<RouterConnectionScreen> {
     });
     try {
       final overview = await RouterOverviewDataSource(client).load(sessionId);
+      final wireless = await _readWireless(client, sessionId);
       if (!mounted) return;
       setState(() {
         _overview = overview;
+        _wirelessRadios = wireless;
         _busy = false;
       });
     } catch (error) {
@@ -210,6 +216,44 @@ class _RouterConnectionScreenState extends State<RouterConnectionScreen> {
         _busy = false;
         _error = 'Refresh failed: $error';
       });
+    }
+  }
+
+  Future<List<WirelessRadio>> _readWireless(
+    UbusClient client,
+    String sessionId,
+  ) async {
+    try {
+      return await WirelessDataSource(client).load(sessionId);
+    } catch (_) {
+      // Wireless support and RPC permissions vary by router firmware.
+      return const [];
+    }
+  }
+
+  Future<void> _setWirelessEnabled(WirelessRadio radio, bool enabled) async {
+    final client = _activeClient;
+    final sessionId = _activeSessionId;
+    if (client == null || sessionId == null) return;
+    setState(() => _busy = true);
+    try {
+      await WirelessDataSource(client).setEnabled(
+        sessionId: sessionId,
+        device: radio.device,
+        enabled: enabled,
+      );
+      await Future<void>.delayed(const Duration(seconds: 2));
+      final radios = await WirelessDataSource(client).load(sessionId);
+      if (!mounted) return;
+      setState(() {
+        _wirelessRadios = radios;
+        _busy = false;
+      });
+      _showMessage(enabled ? 'Wi-Fi radio enabled' : 'Wi-Fi radio disabled');
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      _showMessage('Could not change Wi-Fi state: $error');
     }
   }
 
@@ -341,6 +385,66 @@ class _RouterConnectionScreenState extends State<RouterConnectionScreen> {
                     ],
                     if (_connectedName != null && _overview != null) ...[
                       const SizedBox(height: 20),
+                      Text('Wi-Fi radios',
+                          style: Theme.of(context).textTheme.titleLarge),
+                      if (_wirelessRadios.isEmpty)
+                        const Card(
+                          child: ListTile(
+                            leading: Icon(Icons.wifi_off),
+                            title: Text('Wireless status unavailable'),
+                            subtitle: Text(
+                              'The router may not expose network.wireless status to this account.',
+                            ),
+                          ),
+                        )
+                      else
+                        ..._wirelessRadios.map((radio) => Card(
+                              child: Column(
+                                children: [
+                                  SwitchListTile(
+                                    secondary: const Icon(Icons.wifi),
+                                    title: Text(radio.device),
+                                    subtitle: Text([
+                                      if (radio.channel.isNotEmpty)
+                                        'Channel ${radio.channel}',
+                                      if (radio.bandwidth.isNotEmpty)
+                                        radio.bandwidth,
+                                      radio.up ? 'Radio active' : 'Radio inactive',
+                                    ].join(' · ')),
+                                    value: radio.enabled,
+                                    onChanged: _busy
+                                        ? null
+                                        : (value) =>
+                                            _setWirelessEnabled(radio, value),
+                                  ),
+                                  for (final iface in radio.interfaces)
+                                    ListTile(
+                                      dense: true,
+                                      leading: Icon(
+                                        iface.up
+                                            ? Icons.wifi
+                                            : Icons.wifi_off,
+                                      ),
+                                      title: Text(
+                                        iface.ssid.isEmpty
+                                            ? iface.name
+                                            : iface.ssid,
+                                      ),
+                                      subtitle: Text([
+                                        if (iface.mode.isNotEmpty) iface.mode,
+                                        if (iface.encryption.isNotEmpty)
+                                          iface.encryption,
+                                        if (iface.network.isNotEmpty)
+                                          iface.network,
+                                      ].join(' · ')),
+                                      trailing: Text(
+                                        iface.up ? 'Up' : 'Down',
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            )),
+
                       Text(
                         _connectedName!,
                         style: Theme.of(context).textTheme.titleLarge,
