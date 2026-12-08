@@ -3,14 +3,55 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/design_system/wrt_components.dart';
 import '../../data/router_overview_data_source.dart';
 
-class RouterDevicesScreen extends StatelessWidget {
+enum _DeviceSort { hostname, ipAddress, leaseTime }
+
+class RouterDevicesScreen extends StatefulWidget {
   const RouterDevicesScreen({required this.overview, super.key});
 
   final RouterOverview overview;
 
   @override
+  State<RouterDevicesScreen> createState() => _RouterDevicesScreenState();
+}
+
+class _RouterDevicesScreenState extends State<RouterDevicesScreen> {
+  final _searchController = TextEditingController();
+  _DeviceSort _sort = _DeviceSort.hostname;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final clients = overview.clients;
+    final clients = widget.overview.clients;
+    final query = _searchController.text.trim().toLowerCase();
+    final filtered = clients.where((client) {
+      if (query.isEmpty) return true;
+      return client.hostname.toLowerCase().contains(query) ||
+          client.ipAddress.toLowerCase().contains(query) ||
+          client.macAddress.toLowerCase().contains(query);
+    }).toList()
+      ..sort((a, b) {
+        switch (_sort) {
+          case _DeviceSort.hostname:
+            final nameOrder = _displayName(a).toLowerCase().compareTo(
+              _displayName(b).toLowerCase(),
+            );
+            return nameOrder != 0
+                ? nameOrder
+                : a.ipAddress.compareTo(b.ipAddress);
+          case _DeviceSort.ipAddress:
+            return a.ipAddress.compareTo(b.ipAddress);
+          case _DeviceSort.leaseTime:
+            final aExpiry = a.expiresIn ?? -1;
+            final bExpiry = b.expiresIn ?? -1;
+            return bExpiry.compareTo(aExpiry);
+        }
+      });
+
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
       children: [
@@ -25,7 +66,74 @@ class RouterDevicesScreen extends StatelessWidget {
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 16),
+        TextField(
+          controller: _searchController,
+          onChanged: (_) => setState(() {}),
+          textInputAction: TextInputAction.search,
+          decoration: InputDecoration(
+            hintText: 'Search hostname, IP or MAC address',
+            prefixIcon: const Icon(Icons.search),
+            suffixIcon: query.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: 'Clear search',
+                    onPressed: () {
+                      _searchController.clear();
+                      setState(() {});
+                    },
+                    icon: const Icon(Icons.close),
+                  ),
+            border: const OutlineInputBorder(),
+            isDense: true,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Text(
+              '${filtered.length} shown',
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const Spacer(),
+            PopupMenuButton<_DeviceSort>(
+              tooltip: 'Sort devices',
+              initialValue: _sort,
+              onSelected: (value) => setState(() => _sort = value),
+              itemBuilder: (context) => const [
+                PopupMenuItem(
+                  value: _DeviceSort.hostname,
+                  child: Text('Sort by name'),
+                ),
+                PopupMenuItem(
+                  value: _DeviceSort.ipAddress,
+                  child: Text('Sort by IP address'),
+                ),
+                PopupMenuItem(
+                  value: _DeviceSort.leaseTime,
+                  child: Text('Sort by lease time'),
+                ),
+              ],
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 6,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.sort, size: 18),
+                    const SizedBox(width: 5),
+                    Text(_sortLabel),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
         if (clients.isEmpty)
           const WrtCard(
             child: ListTile(
@@ -37,47 +145,89 @@ class RouterDevicesScreen extends StatelessWidget {
               ),
             ),
           )
+        else if (filtered.isEmpty)
+          const WrtCard(
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.search_off),
+              title: Text('No matching devices'),
+              subtitle: Text('Try a different hostname, IP or MAC address.'),
+            ),
+          )
         else
           WrtCard(
             padding: EdgeInsets.zero,
             child: Column(
               children: [
-                for (var index = 0; index < clients.length; index++) ...[
+                for (var index = 0; index < filtered.length; index++) ...[
                   if (index > 0) const Divider(height: 1, indent: 64),
-                  ListTile(
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 6,
-                    ),
-                    leading: CircleAvatar(
-                      backgroundColor: Theme.of(context)
-                          .colorScheme.surfaceContainerHigh,
-                      child: const Icon(Icons.devices_outlined),
-                    ),
-                    title: Text(
-                      clients[index].hostname.isEmpty
-                          ? 'Unknown device'
-                          : clients[index].hostname,
-                    ),
-                    subtitle: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const SizedBox(height: 4),
-                        WrtMonoText(clients[index].ipAddress),
-                        const SizedBox(height: 2),
-                        WrtMonoText(
-                          clients[index].macAddress,
-                          fontSize: 11,
-                        ),
-                      ],
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                  ),
+                  _buildDeviceTile(context, filtered[index]),
                 ],
               ],
             ),
           ),
       ],
     );
+  }
+
+  Widget _buildDeviceTile(BuildContext context, RouterClient client) {
+    final expiry = client.expiresIn;
+    final theme = Theme.of(context);
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: 16,
+        vertical: 6,
+      ),
+      leading: CircleAvatar(
+        backgroundColor: theme.colorScheme.surfaceContainerHigh,
+        child: const Icon(Icons.devices_outlined),
+      ),
+      title: Text(_displayName(client)),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: 4),
+          WrtMonoText(client.ipAddress.isEmpty ? 'IP unavailable' : client.ipAddress),
+          const SizedBox(height: 2),
+          WrtMonoText(
+            client.macAddress.isEmpty ? 'MAC unavailable' : client.macAddress,
+            fontSize: 11,
+          ),
+          const SizedBox(height: 5),
+          Text(
+            _leaseLabel(expiry),
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: expiry == null
+                  ? theme.colorScheme.onSurfaceVariant
+                  : expiry <= 0
+                  ? theme.colorScheme.error
+                  : theme.colorScheme.primary,
+            ),
+          ),
+        ],
+      ),
+      isThreeLine: true,
+    );
+  }
+
+  String get _sortLabel => switch (_sort) {
+    _DeviceSort.hostname => 'Name',
+    _DeviceSort.ipAddress => 'IP address',
+    _DeviceSort.leaseTime => 'Lease time',
+  };
+
+  String _displayName(RouterClient client) =>
+      client.hostname.trim().isEmpty ? 'Unknown device' : client.hostname.trim();
+
+  String _leaseLabel(int? seconds) {
+    if (seconds == null) return 'Lease time unavailable';
+    if (seconds <= 0) return 'Lease expired';
+    final days = seconds ~/ 86400;
+    final hours = (seconds % 86400) ~/ 3600;
+    final minutes = (seconds % 3600) ~/ 60;
+    if (days > 0) return 'Lease: ${days}d ${hours}h remaining';
+    if (hours > 0) return 'Lease: ${hours}h ${minutes}m remaining';
+    if (minutes > 0) return 'Lease: ${minutes}m remaining';
+    return 'Lease: less than a minute remaining';
   }
 }
