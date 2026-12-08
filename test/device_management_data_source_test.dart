@@ -33,7 +33,7 @@ void main() {
         ipAddress: '192.168.1.20',
       );
       expect(rpc.calls.map((call) => call['method']), [
-        'add', 'set', 'commit', 'reload_config',
+        'get', 'add', 'set', 'commit', 'reload_config',
       ]);
       expect(rpc.calls[1]['arguments']['values'], {
         'name': 'NAS',

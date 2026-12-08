@@ -389,6 +389,8 @@ class RouterController extends Notifier<RouterState> {
         object: 'system',
         method: 'reboot',
       );
+      if (!ref.mounted) return null;
+      state = state.copyWith(busy: false);
       return 'Reboot command sent. The router will disconnect while restarting.';
     } catch (error) {
       if (!ref.mounted) return null;

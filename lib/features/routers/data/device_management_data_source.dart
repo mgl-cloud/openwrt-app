@@ -72,7 +72,6 @@ class DeviceManagementDataSource {
     if (!RegExp(r'^[a-zA-Z0-9_]+$').hasMatch(section)) {
       throw StateError('Router did not return a valid DHCP host section');
     }
-    await _ensureUnique(sessionId, mac, ip, excludingSection: section);
     await _rpc.call(
       sessionId: sessionId,
       object: 'uci',
@@ -101,7 +100,6 @@ class DeviceManagementDataSource {
     final mac = macAddress.trim().toUpperCase();
     final ip = ipAddress.trim();
     _validate(normalizedName, mac, ip);
-    await _ensureUnique(sessionId, mac, ip, excludingSection: section);
     await _rpc.call(
       sessionId: sessionId,
       object: 'uci',
