@@ -78,7 +78,7 @@ class ThemeSettingsScreen extends ConsumerWidget {
                       children: [
                         CircleAvatar(
                           radius: 15,
-                          backgroundColor: accent.lightSeed,
+                          backgroundColor: Color(accent.lightSeedValue),
                           child: preferences.accent == accent
                             ? const Icon(Icons.check, size: 17,
                                 color: Colors.white)
