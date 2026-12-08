@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../../../core/network/router_rpc_client.dart';
 
 class WirelessRadio {
@@ -96,10 +98,10 @@ class WirelessDataSource {
     if (section.trim().isEmpty) {
       throw ArgumentError('Wireless configuration section is missing');
     }
-    if (normalized.isEmpty || normalized.length > 32) {
+    if (normalized.isEmpty || utf8.encode(normalized).length > 32) {
       throw ArgumentError('SSID must contain 1 to 32 characters');
     }
-    if (normalized.contains(RegExp(r'[\\x00-\\x1F\\x7F]'))) {
+    if (normalized.contains(RegExp(r'[\x00-\x1F\x7F]'))) {
       throw ArgumentError('SSID cannot contain control characters');
     }
     await _rpc.call(
