@@ -48,38 +48,108 @@ class _RouterConnectionScreenState
     if (state.isConnected) _showMessage('Connected to ${profile.name}');
   }
 
-  Future<void> _editWirelessSsid(WirelessInterface wirelessInterface) async {
-    final controller = TextEditingController(text: wirelessInterface.ssid);
-    final ssid = await showDialog<String>(
+  Future<void> _editWirelessSecurity(
+    WirelessInterface wirelessInterface,
+  ) async {
+    const encryptionOptions = <String, String>{
+      'none': 'Open (no password)',
+      'psk2': 'WPA2-Personal',
+      'sae': 'WPA3-Personal',
+      'sae-mixed': 'WPA2/WPA3 mixed',
+    };
+    final selectedEncryption = encryptionOptions.containsKey(
+      wirelessInterface.encryption,
+    )
+        ? wirelessInterface.encryption
+        : 'psk2';
+    final passwordController = TextEditingController();
+    var encryption = selectedEncryption;
+    var obscurePassword = true;
+    final settings = await showDialog<({String encryption, String password})>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Change Wi-Fi name'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          maxLength: 32,
-          textInputAction: TextInputAction.done,
-          decoration: const InputDecoration(
-            labelText: 'Network name (SSID)',
-            helperText: '1–32 characters. Saving reloads wireless networking.',
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Wi-Fi network settings'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                wirelessInterface.ssid,
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              const SizedBox(height: 14),
+              DropdownButtonFormField<String>(
+                value: encryption,
+                decoration: const InputDecoration(labelText: 'Security'),
+                items: encryptionOptions.entries
+                    .map(
+                      (entry) => DropdownMenuItem(
+                        value: entry.key,
+                        child: Text(entry.value),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (value) {
+                  if (value != null) {
+                    setDialogState(() => encryption = value);
+                  }
+                },
+              ),
+              if (encryption != 'none') ...[
+                const SizedBox(height: 12),
+                TextField(
+                  controller: passwordController,
+                  autofocus: true,
+                  obscureText: obscurePassword,
+                  decoration: InputDecoration(
+                    labelText: 'Wi-Fi password',
+                    helperText:
+                        '8–63 UTF-8 bytes, or 64 hexadecimal characters',
+                    suffixIcon: IconButton(
+                      onPressed: () => setDialogState(
+                        () => obscurePassword = !obscurePassword,
+                      ),
+                      icon: Icon(
+                        obscurePassword
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 8),
+              Text(
+                'Applying changes reloads Wi-Fi. Devices on this network may disconnect.',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
           ),
-          onSubmitted: (value) => Navigator.of(dialogContext).pop(value),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop((
+                encryption: encryption,
+                password: encryption == 'none'
+                    ? ''
+                    : passwordController.text,
+              )),
+              child: const Text('Save'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(controller.text),
-            child: const Text('Save'),
-          ),
-        ],
       ),
     );
-    controller.dispose();
-    if (ssid == null || !mounted) return;
-    final message = await _controller.setWirelessSsid(wirelessInterface, ssid);
+    passwordController.dispose();
+    if (settings == null || !mounted) return;
+    final message = await _controller.setWirelessSecurity(
+      wirelessInterface,
+      encryption: settings.encryption,
+      password: settings.password,
+    );
     if (message != null && mounted) _showMessage(message);
   }
 
@@ -242,7 +312,7 @@ class _RouterConnectionScreenState
                 busy: state.busy,
                 onToggle: (radio) =>
                     _setWirelessEnabled(radio, !radio.enabled),
-                onEditSsid: _editWirelessSsid,
+                onEditSsid: _editWirelessSecurity,
               ),
               RouterSystemScreen(
                 overview: overview,

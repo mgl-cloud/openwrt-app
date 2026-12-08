@@ -103,7 +103,7 @@ class WirelessRadioCard extends StatelessWidget {
                       ),
                       if (onEditInterface != null && iface.section.isNotEmpty)
                         IconButton(
-                          tooltip: 'Edit network name',
+                          tooltip: 'Edit Wi-Fi security settings',
                           visualDensity: VisualDensity.compact,
                           onPressed: busy ? null : () => onEditInterface!(iface),
                           icon: const Icon(Icons.edit_outlined, size: 18),

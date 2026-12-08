@@ -64,6 +64,78 @@ void main() {
       expect(rpc.calls, isEmpty);
     });
 
+    test('updates WPA2 security and password in one UCI transaction', () async {
+      final rpc = _FakeRpc();
+      await WirelessDataSource(rpc).setSecurity(
+        sessionId: 'session',
+        section: 'default_radio0',
+        encryption: 'psk2',
+        password: 'correct-horse',
+      );
+
+      expect(rpc.calls, [
+        {
+          'object': 'uci',
+          'method': 'set',
+          'arguments': {
+            'config': 'wireless',
+            'section': 'default_radio0',
+            'values': {
+              'encryption': 'psk2',
+              'key': 'correct-horse',
+            },
+          },
+        },
+        {
+          'object': 'uci',
+          'method': 'commit',
+          'arguments': {'config': 'wireless'},
+        },
+        {
+          'object': 'network',
+          'method': 'reload',
+          'arguments': <String, dynamic>{},
+        },
+      ]);
+    });
+
+    test('removes the key when switching to an open network', () async {
+      final rpc = _FakeRpc();
+      await WirelessDataSource(rpc).setSecurity(
+        sessionId: 'session',
+        section: 'default_radio0',
+        encryption: 'none',
+        password: '',
+      );
+      expect(rpc.calls.first, {
+        'object': 'uci',
+        'method': 'delete',
+        'arguments': {
+          'config': 'wireless',
+          'section': 'default_radio0',
+          'option': 'key',
+        },
+      });
+      expect(rpc.calls[1]['arguments']['values'], {'encryption': 'none'});
+      expect(rpc.calls.last['method'], 'reload');
+    });
+
+    test('rejects weak or malformed Wi-Fi passwords before RPC', () async {
+      final rpc = _FakeRpc();
+      for (final password in ['short', 'contains space']) {
+        await expectLater(
+          WirelessDataSource(rpc).setSecurity(
+            sessionId: 'session',
+            section: 'default_radio0',
+            encryption: 'psk2',
+            password: password,
+          ),
+          throwsArgumentError,
+        );
+      }
+      expect(rpc.calls, isEmpty);
+    });
+
     test('uses up and down methods with the selected radio device', () async {
       final rpc = _FakeRpc();
       final source = WirelessDataSource(rpc);

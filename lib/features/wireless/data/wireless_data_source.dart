@@ -127,6 +127,97 @@ class WirelessDataSource {
     );
   }
 
+  Future<void> setSecurity({
+    required String sessionId,
+    required String section,
+    required String encryption,
+    required String password,
+  }) async {
+    const supportedEncryption = {'none', 'psk2', 'sae', 'sae-mixed'};
+    if (section.trim().isEmpty) {
+      throw ArgumentError('Wireless configuration section is missing');
+    }
+    if (!supportedEncryption.contains(encryption)) {
+      throw ArgumentError('Unsupported Wi-Fi encryption mode');
+    }
+
+    final normalizedPassword = password;
+    if (encryption == 'none') {
+      if (normalizedPassword.isNotEmpty) {
+        throw ArgumentError('Open networks cannot have a password');
+      }
+    } else {
+      final bytes = utf8.encode(normalizedPassword);
+      final validPassphrase =
+          bytes.length >= 8 &&
+          bytes.length <= 63 &&
+          !normalizedPassword.contains(RegExp(r'[\\x00-\\x1F\\x7F]'));
+      final validRawPsk =
+          bytes.length == 64 &&
+          RegExp(r'^[0-9a-fA-F]{64}
+    final config = value['config'] is Map ? value['config'] as Map : const {};
+    final status = value['status'] is Map ? value['status'] as Map : const {};
+    return WirelessInterface(
+      name: _string(value['ifname']).isNotEmpty
+          ? _string(value['ifname'])
+          : _string(value['section']),
+      section: _string(value['section']),
+      ssid: _string(config['ssid']),
+      mode: _string(config['mode']),
+      encryption: _string(config['encryption']),
+      network: _string(config['network']),
+      up: status['up'] == true,
+    );
+  }
+
+  String _string(dynamic value) => value == null ? '' : value.toString();
+}
+).hasMatch(normalizedPassword);
+      if (!validPassphrase && !validRawPsk) {
+        throw ArgumentError(
+          'Wi-Fi password must be 8–63 UTF-8 bytes or 64 hexadecimal characters',
+        );
+      }
+    }
+
+    if (encryption == 'none') {
+      await _rpc.call(
+        sessionId: sessionId,
+        object: 'uci',
+        method: 'delete',
+        arguments: {
+          'config': 'wireless',
+          'section': section,
+          'option': 'key',
+        },
+      );
+    }
+    await _rpc.call(
+      sessionId: sessionId,
+      object: 'uci',
+      method: 'set',
+      arguments: {
+        'config': 'wireless',
+        'section': section,
+        'values': {
+          'encryption': encryption,
+          if (encryption != 'none') 'key': normalizedPassword,
+        },
+      },
+    );
+    await _rpc.call(
+      sessionId: sessionId,
+      object: 'uci',
+      method: 'commit',
+      arguments: {'config': 'wireless'},
+    );
+    await _rpc.call(
+      sessionId: sessionId,
+      object: 'network',
+      method: 'reload',
+    );
+  }
+
   WirelessInterface _mapInterface(Map value) {
     final config = value['config'] is Map ? value['config'] as Map : const {};
     final status = value['status'] is Map ? value['status'] as Map : const {};

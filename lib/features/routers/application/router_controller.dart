@@ -268,6 +268,37 @@ class RouterController extends Notifier<RouterState> {
     }
   }
 
+  Future<String?> setWirelessSecurity(
+    WirelessInterface wirelessInterface, {
+    required String encryption,
+    required String password,
+  }) async {
+    final client = _activeClient;
+    final sessionId = _activeSessionId;
+    if (client == null || sessionId == null || state.busy) return null;
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      await WirelessDataSource(client).setSecurity(
+        sessionId: sessionId,
+        section: wirelessInterface.section,
+        encryption: encryption,
+        password: password,
+      );
+      await Future<void>.delayed(const Duration(seconds: 2));
+      final radios = await WirelessDataSource(client).load(sessionId);
+      if (!ref.mounted) return null;
+      state = state.copyWith(wirelessRadios: radios, busy: false);
+      return 'Wi-Fi security settings updated';
+    } catch (error) {
+      if (!ref.mounted) return null;
+      state = state.copyWith(
+        busy: false,
+        error: 'Could not update Wi-Fi security: $error',
+      );
+      return null;
+    }
+  }
+
   Future<List<WirelessRadio>> _readWireless(
     UbusClient client,
     String sessionId,
