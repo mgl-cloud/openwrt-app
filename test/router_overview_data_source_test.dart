@@ -4,6 +4,39 @@ import 'package:openwrt_app/features/routers/data/router_overview_data_source.da
 
 void main() {
   group('RouterOverviewDataSource', () {
+    test('renews DHCP on the requested interface', () async {
+      final rpc = _RecordingRpcClient();
+      final source = RouterOverviewDataSource(rpc);
+
+      await source.renewDhcp(
+        sessionId: 'session',
+        interfaceName: ' wan ',
+      );
+
+      expect(rpc.calls, [
+        (
+          sessionId: 'session',
+          object: 'network.interface.wan',
+          method: 'renew',
+        ),
+      ]);
+    });
+
+    test('rejects unsafe DHCP interface names before making an RPC call',
+        () async {
+      final rpc = _RecordingRpcClient();
+      final source = RouterOverviewDataSource(rpc);
+
+      await expectLater(
+        source.renewDhcp(
+          sessionId: 'session',
+          interfaceName: '../wan',
+        ),
+        throwsArgumentError,
+      );
+      expect(rpc.calls, isEmpty);
+    });
+
     test('maps system, interface and DHCP data into app models', () async {
       final source = RouterOverviewDataSource(_FakeRpcClient());
 
@@ -89,6 +122,29 @@ class _FakeRpcClient implements RouterRpcClient {
         ],
       };
     }
+    return const {};
+  }
+}
+
+class _RecordingRpcClient implements RouterRpcClient {
+  final calls = <({
+    String sessionId,
+    String object,
+    String method,
+  })>[];
+
+  @override
+  Future<Map<String, dynamic>> call({
+    required String sessionId,
+    required String object,
+    required String method,
+    Map<String, dynamic> arguments = const {},
+  }) async {
+    calls.add((
+      sessionId: sessionId,
+      object: object,
+      method: method,
+    ));
     return const {};
   }
 }
