@@ -138,7 +138,9 @@ class RouterController extends Notifier<RouterState> {
     final sessionId = _activeSessionId;
     _activeClient = null;
     _activeSessionId = null;
-    if (client == null) return;
+    if (client == null) {
+      return;
+    }
     if (sessionId != null) {
       try {
         await UbusAuthDataSource(client).logout(sessionId);
@@ -259,7 +261,9 @@ class RouterController extends Notifier<RouterState> {
   Future<void> refresh() async {
     final client = _activeClient;
     final sessionId = _activeSessionId;
-    if (client == null || sessionId == null || state.busy) return;
+    if (client == null || sessionId == null || state.busy) {
+      return;
+    }
     state = state.copyWith(busy: true, clearError: true);
     try {
       final overview = await RouterOverviewDataSource(client).load(sessionId);
@@ -862,9 +866,13 @@ class RouterController extends Notifier<RouterState> {
       };
       for (final item in next) {
         final old = previous[item.name];
-        if (old == null) continue;
+        if (old == null) {
+          continue;
+        }
         final seconds = item.sampledAt.difference(old.sampledAt).inMilliseconds / 1000;
-        if (seconds <= 0) continue;
+        if (seconds <= 0) {
+          continue;
+        }
         final sample = TrafficHistoryPoint(
           sampledAt: item.sampledAt,
           rxBytesPerSecond: item.rxBytes >= old.rxBytes
@@ -877,7 +885,9 @@ class RouterController extends Notifier<RouterState> {
         rates[item.name] = sample;
         final points = history.putIfAbsent(item.name, () => []);
         points.add(sample);
-        if (points.length > 60) points.removeRange(0, points.length - 60);
+        if (points.length > 60) {
+          points.removeRange(0, points.length - 60);
+        }
       }
       state = state.copyWith(
         traffic: next,
@@ -885,7 +895,9 @@ class RouterController extends Notifier<RouterState> {
         trafficHistory: history,
       );
     } catch (error) {
-      if (ref.mounted) state = state.copyWith(error: 'Traffic statistics unavailable: $error');
+      if (ref.mounted) {
+        state = state.copyWith(error: 'Traffic statistics unavailable: $error');
+      }
     } finally {
       _trafficRefreshing = false;
     }
