@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design_system/wrt_components.dart';
 import '../../../core/network/ubus_client.dart';
-import '../../../core/theme/theme_controller.dart';
 import '../../authentication/data/ubus_auth_data_source.dart';
 import '../../settings/presentation/theme_settings_screen.dart';
 import '../../wireless/data/wireless_data_source.dart';
