@@ -110,6 +110,8 @@ jobs:
     name: Capture real Android app screenshots
     runs-on: ubuntu-latest
     needs: android
+    env:
+      ANDROID_I_WANT_MY_TCG: "yes"
     permissions:
       contents: write
     steps:
