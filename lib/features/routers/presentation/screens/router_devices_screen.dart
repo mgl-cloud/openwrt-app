@@ -9,7 +9,7 @@ enum _DeviceSort { hostname, ipAddress, leaseTime }
 class RouterDevicesScreen extends StatefulWidget {
   const RouterDevicesScreen({
     required this.overview,
-    required this.widget.staticDhcpLeases,
+    required this.staticDhcpLeases,
     required this.busy,
     required this.onSaveReservation,
     required this.onRemoveReservation,
@@ -17,7 +17,7 @@ class RouterDevicesScreen extends StatefulWidget {
   });
 
   final RouterOverview overview;
-  final List<StaticDhcpLease> widget.staticDhcpLeases;
+  final List<StaticDhcpLease> staticDhcpLeases;
   final bool busy;
   final Future<void> Function({
     StaticDhcpLease? existing,
