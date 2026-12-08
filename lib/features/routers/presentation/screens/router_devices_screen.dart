@@ -9,7 +9,7 @@ enum _DeviceSort { hostname, ipAddress, leaseTime }
 class RouterDevicesScreen extends StatefulWidget {
   const RouterDevicesScreen({
     required this.overview,
-    required this.staticDhcpLeases,
+    required this.widget.staticDhcpLeases,
     required this.busy,
     required this.onSaveReservation,
     required this.onRemoveReservation,
@@ -17,7 +17,7 @@ class RouterDevicesScreen extends StatefulWidget {
   });
 
   final RouterOverview overview;
-  final List<StaticDhcpLease> staticDhcpLeases;
+  final List<StaticDhcpLease> widget.staticDhcpLeases;
   final bool busy;
   final Future<void> Function({
     StaticDhcpLease? existing,
@@ -155,12 +155,12 @@ class _RouterDevicesScreenState extends State<RouterDevicesScreen> {
           title: 'Static DHCP reservations',
           subtitle: 'Keep selected devices on fixed IPv4 addresses',
           trailing: TextButton.icon(
-            onPressed: busy ? null : () => _editReservation(context),
+            onPressed: widget.busy ? null : () => _editReservation(context),
             icon: const Icon(Icons.add, size: 18),
             label: const Text('Add'),
           ),
         ),
-        if (staticDhcpLeases.isEmpty)
+        if (widget.staticDhcpLeases.isEmpty)
           const WrtCard(
             child: ListTile(
               contentPadding: EdgeInsets.zero,
@@ -174,15 +174,15 @@ class _RouterDevicesScreenState extends State<RouterDevicesScreen> {
             padding: EdgeInsets.zero,
             child: Column(
               children: [
-                for (var index = 0; index < staticDhcpLeases.length; index++) ...[
+                for (var index = 0; index < widget.staticDhcpLeases.length; index++) ...[
                   if (index > 0) const Divider(height: 1, indent: 16),
                   ListTile(
-                    title: Text(staticDhcpLeases[index].name),
+                    title: Text(widget.staticDhcpLeases[index].name),
                     subtitle: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        WrtMonoText(staticDhcpLeases[index].ipAddress),
-                        WrtMonoText(staticDhcpLeases[index].macAddress, fontSize: 11),
+                        WrtMonoText(widget.staticDhcpLeases[index].ipAddress),
+                        WrtMonoText(widget.staticDhcpLeases[index].macAddress, fontSize: 11),
                       ],
                     ),
                     trailing: Wrap(
@@ -190,17 +190,17 @@ class _RouterDevicesScreenState extends State<RouterDevicesScreen> {
                       children: [
                         IconButton(
                           tooltip: 'Edit reservation',
-                          onPressed: busy ? null : () => _editReservation(
+                          onPressed: widget.busy ? null : () => _editReservation(
                             context,
-                            existing: staticDhcpLeases[index],
+                            existing: widget.staticDhcpLeases[index],
                           ),
                           icon: const Icon(Icons.edit_outlined),
                         ),
                         IconButton(
                           tooltip: 'Remove reservation',
-                          onPressed: busy ? null : () => _confirmRemove(
+                          onPressed: widget.busy ? null : () => _confirmRemove(
                             context,
-                            staticDhcpLeases[index],
+                            widget.staticDhcpLeases[index],
                           ),
                           icon: const Icon(Icons.delete_outline),
                         ),
@@ -316,7 +316,7 @@ class _RouterDevicesScreenState extends State<RouterDevicesScreen> {
     mac.dispose();
     ip.dispose();
     if (values == null || !mounted) return;
-    await onSaveReservation(
+    await widget.onSaveReservation(
       existing: existing,
       name: values.name,
       macAddress: values.mac,
@@ -345,7 +345,7 @@ class _RouterDevicesScreenState extends State<RouterDevicesScreen> {
         ],
       ),
     );
-    if (confirmed == true) onRemoveReservation(lease);
+    if (confirmed == true) widget.onRemoveReservation(lease);
   }
 
   Widget _buildDeviceTile(BuildContext context, RouterClient client) {

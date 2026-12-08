@@ -162,7 +162,9 @@ class DeviceManagementDataSource {
     for (final part in parts) {
       final number = int.tryParse(part);
       if (number == null || number < 0 || number > 255 ||
-          (part.length > 1 && part.startsWith('0'))) return false;
+          (part.length > 1 && part.startsWith('0'))) {
+        return false;
+      }
     }
     return true;
   }
