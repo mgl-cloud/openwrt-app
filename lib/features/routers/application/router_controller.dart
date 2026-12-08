@@ -213,18 +213,35 @@ class RouterController extends Notifier<RouterState> {
   Future<String?> renewDhcpLease(RouterInterface networkInterface) async {
     final client = _activeClient;
     final sessionId = _activeSessionId;
-    if (client == null || sessionId == null || state.busy || !networkInterface.supportsDhcpRenew) return null;
+    if (client == null ||
+        sessionId == null ||
+        state.busy ||
+        !networkInterface.supportsDhcpRenew) {
+      return null;
+    }
+
     state = state.copyWith(busy: true, clearError: true);
     try {
-      await RouterOverviewDataSource(client).renewDhcp(sessionId: sessionId, interfaceName: networkInterface.name);
+      await RouterOverviewDataSource(client).renewDhcp(
+        sessionId: sessionId,
+        interfaceName: networkInterface.name,
+      );
       await Future<void>.delayed(const Duration(seconds: 2));
       final overview = await RouterOverviewDataSource(client).load(sessionId);
       if (!ref.mounted) return null;
-      state = state.copyWith(overview: overview, busy: false, clearError: true);
+
+      state = state.copyWith(
+        overview: overview,
+        busy: false,
+        clearError: true,
+      );
       return 'DHCP lease renewed for ${networkInterface.name}';
     } catch (error) {
       if (!ref.mounted) return null;
-      state = state.copyWith(busy: false, error: 'Could not renew DHCP lease: $error');
+      state = state.copyWith(
+        busy: false,
+        error: 'Could not renew DHCP lease: $error',
+      );
       return null;
     }
   }
