@@ -227,6 +227,11 @@ class _RouterConnectionScreenState
     if (message != null && mounted) _showMessage(message);
   }
 
+  Future<void> _disconnect() async {
+    await _controller.disconnect();
+    if (mounted) _showMessage('Disconnected from router');
+  }
+
   Future<void> _confirmReboot() async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -428,6 +433,7 @@ class _RouterConnectionScreenState
                 onOpenThemeSettings: _openThemeSettings,
                 onSwitchRouter: _showRouterPicker,
                 onReboot: _confirmReboot,
+                onDisconnect: _disconnect,
               ),
             ],
           ),

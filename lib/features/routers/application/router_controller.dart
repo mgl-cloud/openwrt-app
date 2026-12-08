@@ -405,6 +405,20 @@ class RouterController extends Notifier<RouterState> {
     }
   }
 
+  Future<void> disconnect() async {
+    await _releaseActiveSession();
+    if (!ref.mounted) return;
+    state = state.copyWith(
+      clearOverview: true,
+      clearConnectedName: true,
+      wirelessRadios: const [],
+      staticDhcpLeases: const [],
+      busy: false,
+      clearError: true,
+      selectedTab: 0,
+    );
+  }
+
   Future<String?> rebootRouter() async {
     final client = _activeClient;
     final sessionId = _activeSessionId;

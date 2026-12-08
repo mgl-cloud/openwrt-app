@@ -11,6 +11,7 @@ class RouterSystemScreen extends StatelessWidget {
     required this.onOpenThemeSettings,
     required this.onSwitchRouter,
     required this.onReboot,
+    required this.onDisconnect,
     super.key,
   });
 
@@ -19,6 +20,7 @@ class RouterSystemScreen extends StatelessWidget {
   final VoidCallback onOpenThemeSettings;
   final VoidCallback onSwitchRouter;
   final VoidCallback onReboot;
+  final VoidCallback onDisconnect;
 
   @override
   Widget build(BuildContext context) {
@@ -109,12 +111,24 @@ class RouterSystemScreen extends StatelessWidget {
         const WrtSectionHeader(title: 'Session'),
         WrtCard(
           padding: EdgeInsets.zero,
-          child: ListTile(
-            leading: const Icon(Icons.swap_horiz),
+          child: Column(
+            children: [
+              ListTile(
+                leading: const Icon(Icons.swap_horiz),
             title: const Text('Switch router'),
             subtitle: Text(connectedName),
             trailing: const Icon(Icons.chevron_right),
-            onTap: onSwitchRouter,
+                onTap: onSwitchRouter,
+              ),
+              const Divider(height: 1, indent: 56),
+              ListTile(
+                leading: const Icon(Icons.link_off),
+                title: const Text('Disconnect'),
+                subtitle: const Text('End the current router session'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: onDisconnect,
+              ),
+            ],
           ),
         ),
       ],
