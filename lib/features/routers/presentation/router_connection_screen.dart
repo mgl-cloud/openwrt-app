@@ -9,6 +9,7 @@ import 'widgets/router_picker_sheet.dart';
 import 'widgets/router_profile_dialog.dart';
 import '../domain/router_profile.dart';
 import '../data/router_overview_data_source.dart';
+import '../data/device_management_data_source.dart';
 import 'screens/router_dashboard_screen.dart';
 import 'screens/router_devices_screen.dart';
 import 'screens/router_system_screen.dart';
@@ -177,6 +178,88 @@ class _RouterConnectionScreenState
       ssid: ssid,
       encryption: settings.encryption,
       password: settings.password,
+    );
+    if (message != null && mounted) _showMessage(message);
+  }
+
+  Future<void> _editReservation(
+    BuildContext context, {
+    StaticDhcpLease? existing,
+    RouterClient? suggested,
+  }) async {
+    final name = TextEditingController(
+      text: existing?.name ?? suggested?.hostname ?? '',
+    );
+    final mac = TextEditingController(
+      text: existing?.macAddress ?? suggested?.macAddress ?? '',
+    );
+    final ip = TextEditingController(
+      text: existing?.ipAddress ?? suggested?.ipAddress ?? '',
+    );
+    final values = await showDialog<({String name, String mac, String ip})>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(
+          existing == null ? 'Add static reservation' : 'Edit reservation',
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: name,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(
+                  labelText: 'Device name / note',
+                  hintText: 'Living room TV',
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: mac,
+                textCapitalization: TextCapitalization.characters,
+                decoration: const InputDecoration(
+                  labelText: 'MAC address',
+                  hintText: 'AA:BB:CC:DD:EE:FF',
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: ip,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Reserved IPv4 address',
+                  hintText: '192.168.1.50',
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, (
+              name: name.text,
+              mac: mac.text,
+              ip: ip.text,
+            )),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    name.dispose();
+    mac.dispose();
+    ip.dispose();
+    if (values == null || !mounted) return;
+    final message = await _controller.saveStaticDhcpLease(
+      existing: existing,
+      name: values.name,
+      macAddress: values.mac,
+      ipAddress: values.ip,
     );
     if (message != null && mounted) _showMessage(message);
   }
