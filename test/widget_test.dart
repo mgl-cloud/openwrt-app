@@ -8,6 +8,6 @@ void main() {
     await tester.pumpWidget(const ProviderScope(child: OpenWrtApp()));
     await tester.pump();
 
-    expect(find.text('OpenWrt Manager'), findsOneWidget);
+    expect(find.text('WrtPulse'), findsOneWidget);
   });
 }
