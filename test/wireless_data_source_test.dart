@@ -122,7 +122,7 @@ void main() {
 
     test('rejects weak or malformed Wi-Fi passwords before RPC', () async {
       final rpc = _FakeRpc();
-      for (final password in ['short', 'contains space']) {
+      for (final password in ['short', 'bad\npassword']) {
         await expectLater(
           WirelessDataSource(rpc).setSecurity(
             sessionId: 'session',
