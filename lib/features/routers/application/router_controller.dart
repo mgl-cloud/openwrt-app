@@ -256,6 +256,33 @@ class RouterController extends Notifier<RouterState> {
     }
   }
 
+  Future<String?> setInterfaceEnabled(
+    RouterInterface networkInterface,
+    bool enabled,
+  ) async {
+    final client = _activeClient;
+    final sessionId = _activeSessionId;
+    if (client == null || sessionId == null || state.busy) return null;
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      await RouterOverviewDataSource(client).setInterfaceEnabled(
+        sessionId: sessionId,
+        interfaceName: networkInterface.name,
+        enabled: enabled,
+      );
+      if (!ref.mounted) return null;
+      state = state.copyWith(busy: false);
+      return 'Interface ' + networkInterface.name + (enabled ? ' enabled' : ' disabled');
+    } catch (error) {
+      if (!ref.mounted) return null;
+      state = state.copyWith(
+        busy: false,
+        error: 'Could not change interface state: $error',
+      );
+      return null;
+    }
+  }
+
   Future<String?> setWirelessEnabled(
     WirelessRadio radio,
     bool enabled,

@@ -170,6 +170,40 @@ class _RouterConnectionScreenState
     if (message != null && mounted) _showMessage(message);
   }
 
+  Future<void> _confirmInterfaceToggle(
+    RouterInterface networkInterface,
+  ) async {
+    final enabling = !networkInterface.isUp;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(enabling ? 'Enable interface?' : 'Disable interface?'),
+        content: Text(
+          'Change ' + networkInterface.name + ' to ' +
+          (enabling ? 'up' : 'down') +
+          '? Disabling a LAN or management interface can disconnect this app '
+          'and make the router temporarily unreachable.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(enabling ? 'Enable' : 'Disable'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final message = await _controller.setInterfaceEnabled(
+      networkInterface,
+      enabling,
+    );
+    if (message != null && mounted) _showMessage(message);
+  }
+
   Future<void> _setWirelessEnabled(
     WirelessRadio radio,
     bool enabled,
@@ -340,6 +374,7 @@ class _RouterConnectionScreenState
                 onToggleRadio: (radio) =>
                     _setWirelessEnabled(radio, !radio.enabled),
                 onRenewDhcp: _renewDhcpLease,
+                onToggleInterface: _confirmInterfaceToggle,                onRenewDhcp: _renewDhcpLease,
               ),
               RouterDevicesScreen(
                 overview: overview,

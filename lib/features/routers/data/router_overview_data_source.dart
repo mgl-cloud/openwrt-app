@@ -172,6 +172,22 @@ class RouterOverviewDataSource {
     );
   }
 
+  Future<void> setInterfaceEnabled({
+    required String sessionId,
+    required String interfaceName,
+    required bool enabled,
+  }) async {
+    final name = interfaceName.trim();
+    if (!RegExp(r'^[a-zA-Z0-9_]+$').hasMatch(name)) {
+      throw ArgumentError('Invalid network interface name');
+    }
+    await _rpc.call(
+      sessionId: sessionId,
+      object: 'network.interface.$name',
+      method: enabled ? 'up' : 'down',
+    );
+  }
+
   RouterClient _mapClient(Map value) => RouterClient(
         hostname: _string(value['hostname']),
         ipAddress: _string(value['ipaddr']),

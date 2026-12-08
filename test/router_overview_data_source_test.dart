@@ -37,6 +37,32 @@ void main() {
       expect(rpc.calls, isEmpty);
     });
 
+    test('brings a network interface up or down using its ubus object', () async {
+      final rpc = _RecordingRpcClient();
+      final source = RouterOverviewDataSource(rpc);
+      await source.setInterfaceEnabled(
+        sessionId: 'session', interfaceName: 'lan', enabled: false,
+      );
+      await source.setInterfaceEnabled(
+        sessionId: 'session', interfaceName: 'wan', enabled: true,
+      );
+      expect(rpc.calls.map((call) => (call.object, call.method)), [
+        ('network.interface.lan', 'down'),
+        ('network.interface.wan', 'up'),
+      ]);
+    });
+
+    test('rejects unsafe interface names before making an RPC call', () async {
+      final rpc = _RecordingRpcClient();
+      await expectLater(
+        RouterOverviewDataSource(rpc).setInterfaceEnabled(
+          sessionId: 'session', interfaceName: '../lan', enabled: false,
+        ),
+        throwsArgumentError,
+      );
+      expect(rpc.calls, isEmpty);
+    });
+
     test('maps system, interface and DHCP data into app models', () async {
       final source = RouterOverviewDataSource(_FakeRpcClient());
 

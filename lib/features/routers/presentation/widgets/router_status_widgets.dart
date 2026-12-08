@@ -125,11 +125,12 @@ class WirelessRadioCard extends StatelessWidget {
 }
 
 class NetworkInterfaceCard extends StatelessWidget {
-  const NetworkInterfaceCard({required this.interfaces, required this.busy, required this.onRenewDhcp, super.key});
+  const NetworkInterfaceCard({required this.interfaces, required this.busy, required this.onRenewDhcp, required this.onToggleInterface, super.key});
 
   final List<RouterInterface> interfaces;
   final bool busy;
   final ValueChanged<RouterInterface> onRenewDhcp;
+  final ValueChanged<RouterInterface> onToggleInterface;
 
   @override
   Widget build(BuildContext context) {
@@ -173,9 +174,22 @@ class NetworkInterfaceCard extends StatelessWidget {
                     Text('Protocol: ${interfaces[index].protocol}', style: Theme.of(context).textTheme.bodySmall),
                 ],
               ),
-              trailing: interfaces[index].supportsDhcpRenew
-                  ? TextButton.icon(onPressed: busy ? null : () => onRenewDhcp(interfaces[index]), icon: const Icon(Icons.refresh, size: 16), label: const Text('Renew'))
-                  : Text(interfaces[index].isUp ? 'Up' : 'Down', style: Theme.of(context).textTheme.bodySmall),
+              trailing: Wrap(
+                spacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  if (interfaces[index].supportsDhcpRenew)
+                    TextButton.icon(
+                      onPressed: busy ? null : () => onRenewDhcp(interfaces[index]),
+                      icon: const Icon(Icons.refresh, size: 16),
+                      label: const Text('Renew'),
+                    ),
+                  TextButton(
+                    onPressed: busy ? null : () => onToggleInterface(interfaces[index]),
+                    child: Text(interfaces[index].isUp ? 'Disable' : 'Enable'),
+                  ),
+                ],
+              ),
             ),
           ],
         ],

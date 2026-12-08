@@ -35,7 +35,7 @@ void main() {
       expect(rpc.calls.map((call) => call['method']), [
         'get', 'add', 'set', 'commit', 'reload_config',
       ]);
-      expect(rpc.calls[1]['arguments']['values'], {
+      expect(rpc.calls[2]['arguments']['values'], {
         'name': 'NAS',
         'mac': 'AA:BB:CC:DD:EE:FF',
         'ip': '192.168.1.20',
