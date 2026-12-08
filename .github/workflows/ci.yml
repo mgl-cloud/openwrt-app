@@ -109,9 +109,8 @@ jobs:
   runtime-screenshots:
     name: Capture real Android app screenshots
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     needs: android
-    env:
-      ANDROID_I_WANT_MY_TCG: "yes"
     permissions:
       contents: write
     steps:
@@ -128,29 +127,79 @@ jobs:
         id: apk
         shell: bash
         run: |
-          APK="$(find build-artifacts -type f -name '*.apk' | head -n 1)"
+          set -euo pipefail
+          APK="$(find build-artifacts -type f -name '*.apk' -print -quit)"
           test -n "$APK"
           echo "path=$APK" >> "$GITHUB_OUTPUT"
 
-      - name: Boot emulator and capture running app
+      - name: Boot emulator and capture verified app screen
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: 34
+          target: google_apis
           arch: x86_64
           profile: pixel_2
+          emulator-boot-timeout: 600
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -memory 2048 -cores 2 -no-snapshot -wipe-data
           disable-animations: true
           script: |
-            adb install "${{ steps.apk.outputs.path }}"
-            adb shell monkey -p com.mglcloud.openwrt_app 1
-            sleep 10
+            set -euo pipefail
+            adb wait-for-device
+
+            booted=""
+            for attempt in $(seq 1 180); do
+              booted="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+              if [ "$booted" = "1" ]; then
+                break
+              fi
+              sleep 2
+            done
+            test "$booted" = "1"
+
+            adb install -r "${{ steps.apk.outputs.path }}"
+            adb shell am force-stop com.mglcloud.openwrt_app
+            adb shell monkey -p com.mglcloud.openwrt_app -c android.intent.category.LAUNCHER 1
+
+            ready=""
+            for attempt in $(seq 1 45); do
+              activity="$(adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep -F 'com.mglcloud.openwrt_app' || true)"
+              anr="$(adb logcat -d -t 1500 | grep -E 'ANR in com\.mglcloud\.openwrt_app|am_anr|Input dispatching timed out' || true)"
+              if [ -n "$anr" ]; then
+                echo "App triggered an Android ANR:"
+                echo "$anr"
+                adb logcat -d -t 3000
+                exit 1
+              fi
+              if [ -n "$activity" ]; then
+                adb shell uiautomator dump /sdcard/window.xml >/dev/null 2>&1 || true
+                ui="$(adb shell cat /sdcard/window.xml 2>/dev/null || true)"
+                if printf '%s' "$ui" | grep -Fq 'Your network, clearly.'; then
+                  ready="yes"
+                  break
+                fi
+              fi
+              sleep 2
+            done
+
+            if [ "$ready" != "yes" ]; then
+              echo "App did not reach its expected first screen."
+              adb shell dumpsys activity activities || true
+              adb shell dumpsys window windows || true
+              adb logcat -d -t 5000
+              exit 1
+            fi
+
             mkdir -p docs/screenshots
             adb exec-out screencap -p > docs/screenshots/router-manager.png
-            test -s docs/screenshots/router-manager.png
+            test "$(stat -c%s docs/screenshots/router-manager.png)" -gt 20000
+            file docs/screenshots/router-manager.png
+            python3 -c "from PIL import Image; im=Image.open('docs/screenshots/router-manager.png'); im.verify(); print('Verified screenshot:', im.size)"
 
-      - name: Commit runtime screenshot
+      - name: Commit verified runtime screenshot
+        if: success() && hashFiles('docs/screenshots/router-manager.png') != ''
         uses: stefanzweifel/git-auto-commit-action@v5
         with:
-          commit_message: 'Add screenshot captured from running Android app'
+          commit_message: 'Add verified screenshot captured from running Android app'
           file_pattern: docs/screenshots/router-manager.png
           commit_user_name: github-actions[bot]
           commit_user_email: 41898282+github-actions[bot]@users.noreply.github.com
