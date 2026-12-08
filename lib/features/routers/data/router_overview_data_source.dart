@@ -61,8 +61,8 @@ class RouterOverview {
   final int swapTotal;
   final int swapFree;
 
-  int get memoryUsed => (memoryTotal - memoryFree).clamp(0, memoryTotal);
-  int get swapUsed => (swapTotal - swapFree).clamp(0, swapTotal);
+  int get memoryUsed => (memoryTotal - memoryFree).clamp(0, memoryTotal).toInt();
+  int get swapUsed => (swapTotal - swapFree).clamp(0, swapTotal).toInt();
 }
 
 /// Maps version-dependent ubus payloads into stable application models.
