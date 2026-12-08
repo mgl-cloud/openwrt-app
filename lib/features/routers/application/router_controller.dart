@@ -239,6 +239,35 @@ class RouterController extends Notifier<RouterState> {
     }
   }
 
+  Future<String?> setWirelessSsid(
+    WirelessInterface wirelessInterface,
+    String ssid,
+  ) async {
+    final client = _activeClient;
+    final sessionId = _activeSessionId;
+    if (client == null || sessionId == null || state.busy) return null;
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      await WirelessDataSource(client).setSsid(
+        sessionId: sessionId,
+        section: wirelessInterface.section,
+        ssid: ssid,
+      );
+      await Future<void>.delayed(const Duration(seconds: 2));
+      final radios = await WirelessDataSource(client).load(sessionId);
+      if (!ref.mounted) return null;
+      state = state.copyWith(wirelessRadios: radios, busy: false);
+      return 'Wi-Fi network name updated';
+    } catch (error) {
+      if (!ref.mounted) return null;
+      state = state.copyWith(
+        busy: false,
+        error: 'Could not update Wi-Fi network name: $error',
+      );
+      return null;
+    }
+  }
+
   Future<List<WirelessRadio>> _readWireless(
     UbusClient client,
     String sessionId,

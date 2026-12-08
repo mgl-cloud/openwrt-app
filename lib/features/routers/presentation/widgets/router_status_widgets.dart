@@ -20,6 +20,7 @@ class WirelessRadioCard extends StatelessWidget {
     required this.busy,
     required this.onToggle,
     this.compact = false,
+    this.onEditInterface,
     super.key,
   });
 
@@ -27,6 +28,7 @@ class WirelessRadioCard extends StatelessWidget {
   final bool busy;
   final ValueChanged<bool> onToggle;
   final bool compact;
+  final ValueChanged<WirelessInterface>? onEditInterface;
 
   @override
   Widget build(BuildContext context) {
@@ -99,6 +101,13 @@ class WirelessRadioCard extends StatelessWidget {
                           ],
                         ),
                       ),
+                      if (onEditInterface != null && iface.section.isNotEmpty)
+                        IconButton(
+                          tooltip: 'Edit network name',
+                          visualDensity: VisualDensity.compact,
+                          onPressed: busy ? null : () => onEditInterface!(iface),
+                          icon: const Icon(Icons.edit_outlined, size: 18),
+                        ),
                       WrtStatusPill(
                         label: iface.up ? 'Up' : 'Down',
                         icon: iface.up ? Icons.check_circle : Icons.cancel,

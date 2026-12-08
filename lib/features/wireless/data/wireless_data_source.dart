@@ -23,6 +23,7 @@ class WirelessRadio {
 class WirelessInterface {
   const WirelessInterface({
     required this.name,
+    required this.section,
     required this.ssid,
     required this.mode,
     required this.encryption,
@@ -31,6 +32,7 @@ class WirelessInterface {
   });
 
   final String name;
+  final String section;
   final String ssid;
   final String mode;
   final String encryption;
@@ -85,6 +87,44 @@ class WirelessDataSource {
     );
   }
 
+  Future<void> setSsid({
+    required String sessionId,
+    required String section,
+    required String ssid,
+  }) async {
+    final normalized = ssid.trim();
+    if (section.trim().isEmpty) {
+      throw ArgumentError('Wireless configuration section is missing');
+    }
+    if (normalized.isEmpty || normalized.length > 32) {
+      throw ArgumentError('SSID must contain 1 to 32 characters');
+    }
+    if (normalized.contains(RegExp(r'[\\x00-\\x1F\\x7F]'))) {
+      throw ArgumentError('SSID cannot contain control characters');
+    }
+    await _rpc.call(
+      sessionId: sessionId,
+      object: 'uci',
+      method: 'set',
+      arguments: {
+        'config': 'wireless',
+        'section': section,
+        'values': {'ssid': normalized},
+      },
+    );
+    await _rpc.call(
+      sessionId: sessionId,
+      object: 'uci',
+      method: 'commit',
+      arguments: {'config': 'wireless'},
+    );
+    await _rpc.call(
+      sessionId: sessionId,
+      object: 'network',
+      method: 'reload',
+    );
+  }
+
   WirelessInterface _mapInterface(Map value) {
     final config = value['config'] is Map ? value['config'] as Map : const {};
     final status = value['status'] is Map ? value['status'] as Map : const {};
@@ -92,6 +132,7 @@ class WirelessDataSource {
       name: _string(value['ifname']).isNotEmpty
           ? _string(value['ifname'])
           : _string(value['section']),
+      section: _string(value['section']),
       ssid: _string(config['ssid']),
       mode: _string(config['mode']),
       encryption: _string(config['encryption']),

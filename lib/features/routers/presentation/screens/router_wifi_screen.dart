@@ -9,12 +9,14 @@ class RouterWifiScreen extends StatelessWidget {
     required this.radios,
     required this.busy,
     required this.onToggle,
+    required this.onEditSsid,
     super.key,
   });
 
   final List<WirelessRadio> radios;
   final bool busy;
   final ValueChanged<WirelessRadio> onToggle;
+  final ValueChanged<WirelessInterface> onEditSsid;
 
   @override
   Widget build(BuildContext context) {
@@ -50,6 +52,7 @@ class RouterWifiScreen extends StatelessWidget {
               radio: radio,
               busy: busy,
               onToggle: (_) => onToggle(radio),
+              onEditInterface: onEditSsid,
             ),
       ],
     );

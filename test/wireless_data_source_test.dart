@@ -15,8 +15,53 @@ void main() {
       expect(radios.single.channel, '6');
       expect(radios.single.bandwidth, 'HE20');
       expect(radios.single.interfaces.single.ssid, 'Home WiFi');
+      expect(radios.single.interfaces.single.section, 'default_radio0');
       expect(radios.single.interfaces.single.encryption, 'psk2');
       expect(radios.single.interfaces.single.up, isTrue);
+    });
+
+    test('updates SSID, commits wireless config and reloads network', () async {
+      final rpc = _FakeRpc();
+      await WirelessDataSource(rpc).setSsid(
+        sessionId: 'session',
+        section: 'default_radio0',
+        ssid: 'New Home WiFi',
+      );
+
+      expect(rpc.calls, [
+        {
+          'object': 'uci',
+          'method': 'set',
+          'arguments': {
+            'config': 'wireless',
+            'section': 'default_radio0',
+            'values': {'ssid': 'New Home WiFi'},
+          },
+        },
+        {
+          'object': 'uci',
+          'method': 'commit',
+          'arguments': {'config': 'wireless'},
+        },
+        {
+          'object': 'network',
+          'method': 'reload',
+          'arguments': <String, dynamic>{},
+        },
+      ]);
+    });
+
+    test('rejects invalid SSIDs before making RPC calls', () async {
+      final rpc = _FakeRpc();
+      expect(
+        () => WirelessDataSource(rpc).setSsid(
+          sessionId: 'session',
+          section: 'default_radio0',
+          ssid: ' ',
+        ),
+        throwsArgumentError,
+      );
+      expect(rpc.calls, isEmpty);
     });
 
     test('uses up and down methods with the selected radio device', () async {
@@ -44,6 +89,7 @@ void main() {
 }
 
 class _FakeRpc implements RouterRpcClient {
+  final calls = <Map<String, dynamic>>[];
   String? lastObject;
   String? lastMethod;
   Map<String, dynamic>? lastArguments;
@@ -55,6 +101,7 @@ class _FakeRpc implements RouterRpcClient {
     required String method,
     Map<String, dynamic> arguments = const {},
   }) async {
+    calls.add({'object': object, 'method': method, 'arguments': arguments});
     lastObject = object;
     lastMethod = method;
     lastArguments = arguments;

@@ -48,6 +48,41 @@ class _RouterConnectionScreenState
     if (state.isConnected) _showMessage('Connected to ${profile.name}');
   }
 
+  Future<void> _editWirelessSsid(WirelessInterface wirelessInterface) async {
+    final controller = TextEditingController(text: wirelessInterface.ssid);
+    final ssid = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Change Wi-Fi name'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLength: 32,
+          textInputAction: TextInputAction.done,
+          decoration: const InputDecoration(
+            labelText: 'Network name (SSID)',
+            helperText: '1–32 characters. Saving reloads wireless networking.',
+          ),
+          onSubmitted: (value) => Navigator.of(dialogContext).pop(value),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(controller.text),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (ssid == null || !mounted) return;
+    final message = await _controller.setWirelessSsid(wirelessInterface, ssid);
+    if (message != null && mounted) _showMessage(message);
+  }
+
   Future<void> _setWirelessEnabled(
     WirelessRadio radio,
     bool enabled,
@@ -207,6 +242,7 @@ class _RouterConnectionScreenState
                 busy: state.busy,
                 onToggle: (radio) =>
                     _setWirelessEnabled(radio, !radio.enabled),
+                onEditSsid: _editWirelessSsid,
               ),
               RouterSystemScreen(
                 overview: overview,
