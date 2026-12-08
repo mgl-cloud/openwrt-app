@@ -51,9 +51,3 @@ Router selection and app settings live in the app bar / settings entry. Detail s
 
 Use Flutter localization resources. The supplied Chinese dashboard is a useful terminology reference, but all screens should be localized consistently rather than mixing hard-coded Chinese and English strings.
 
-
-## Product preview
-
-![OpenWrt App conceptual UI preview](../assets/openwrt-app-preview.svg)
-
-This is a conceptual interface illustration for documentation. It is not a screenshot captured from a running app or a connected router. All displayed device names, addresses, traffic values and firewall entries are fictional.
