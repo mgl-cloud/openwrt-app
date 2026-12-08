@@ -302,7 +302,9 @@ class RouterController extends Notifier<RouterState> {
       );
       await Future<void>.delayed(const Duration(seconds: 2));
       final overview = await RouterOverviewDataSource(client).load(sessionId);
-      if (!ref.mounted) return null;
+      if (!ref.mounted) {
+        return null;
+      }
 
       state = state.copyWith(
         overview: overview,
@@ -311,7 +313,9 @@ class RouterController extends Notifier<RouterState> {
       );
       return 'DHCP lease renewed for ${networkInterface.name}';
     } catch (error) {
-      if (!ref.mounted) return null;
+      if (!ref.mounted) {
+        return null;
+      }
       state = state.copyWith(
         busy: false,
         error: 'Could not renew DHCP lease: $error',
@@ -336,11 +340,15 @@ class RouterController extends Notifier<RouterState> {
       );
       await Future<void>.delayed(const Duration(seconds: 1));
       final overview = await RouterOverviewDataSource(client).load(sessionId);
-      if (!ref.mounted) return null;
+      if (!ref.mounted) {
+        return null;
+      }
       state = state.copyWith(overview: overview, busy: false);
       return 'Interface ${networkInterface.name} ${enabled ? "enabled" : "disabled"}';
     } catch (error) {
-      if (!ref.mounted) return null;
+      if (!ref.mounted) {
+        return null;
+      }
       state = state.copyWith(
         busy: false,
         error: 'Could not change interface state: $error',
@@ -365,11 +373,15 @@ class RouterController extends Notifier<RouterState> {
       );
       await Future<void>.delayed(const Duration(seconds: 2));
       final radios = await WirelessDataSource(client).load(sessionId);
-      if (!ref.mounted) return null;
+      if (!ref.mounted) {
+        return null;
+      }
       state = state.copyWith(wirelessRadios: radios, busy: false);
       return enabled ? 'Wi-Fi radio enabled' : 'Wi-Fi radio disabled';
     } catch (error) {
-      if (!ref.mounted) return null;
+      if (!ref.mounted) {
+        return null;
+      }
       state = state.copyWith(
         busy: false,
         error: 'Could not change Wi-Fi state: $error',
@@ -394,11 +406,15 @@ class RouterController extends Notifier<RouterState> {
       );
       await Future<void>.delayed(const Duration(seconds: 2));
       final radios = await WirelessDataSource(client).load(sessionId);
-      if (!ref.mounted) return null;
+      if (!ref.mounted) {
+        return null;
+      }
       state = state.copyWith(wirelessRadios: radios, busy: false);
       return 'Wi-Fi network name updated';
     } catch (error) {
-      if (!ref.mounted) return null;
+      if (!ref.mounted) {
+        return null;
+      }
       state = state.copyWith(
         busy: false,
         error: 'Could not update Wi-Fi network name: $error',
@@ -425,11 +441,15 @@ class RouterController extends Notifier<RouterState> {
       );
       await Future<void>.delayed(const Duration(seconds: 2));
       final radios = await WirelessDataSource(client).load(sessionId);
-      if (!ref.mounted) return null;
+      if (!ref.mounted) {
+        return null;
+      }
       state = state.copyWith(wirelessRadios: radios, busy: false);
       return 'Wi-Fi security settings updated';
     } catch (error) {
-      if (!ref.mounted) return null;
+      if (!ref.mounted) {
+        return null;
+      }
       state = state.copyWith(
         busy: false,
         error: 'Could not update Wi-Fi security: $error',
@@ -458,11 +478,15 @@ class RouterController extends Notifier<RouterState> {
       );
       await Future<void>.delayed(const Duration(seconds: 2));
       final radios = await WirelessDataSource(client).load(sessionId);
-      if (!ref.mounted) return null;
+      if (!ref.mounted) {
+        return null;
+      }
       state = state.copyWith(wirelessRadios: radios, busy: false);
       return 'Wi-Fi settings updated';
     } catch (error) {
-      if (!ref.mounted) return null;
+      if (!ref.mounted) {
+        return null;
+      }
       state = state.copyWith(
         busy: false,
         error: 'Could not update Wi-Fi settings: $error',
@@ -496,11 +520,15 @@ class RouterController extends Notifier<RouterState> {
         object: 'system',
         method: 'reboot',
       );
-      if (!ref.mounted) return null;
+      if (!ref.mounted) {
+        return null;
+      }
       state = state.copyWith(busy: false);
       return 'Reboot command sent. The router will disconnect while restarting.';
     } catch (error) {
-      if (!ref.mounted) return null;
+      if (!ref.mounted) {
+        return null;
+      }
       state = state.copyWith(
         busy: false,
         error: 'Could not reboot router: $error',
@@ -549,11 +577,15 @@ class RouterController extends Notifier<RouterState> {
         );
       }
       final leases = await source.load(sessionId);
-      if (!ref.mounted) return null;
+      if (!ref.mounted) {
+        return null;
+      }
       state = state.copyWith(staticDhcpLeases: leases, busy: false);
       return existing == null ? 'Static DHCP reservation added' : 'Reservation updated';
     } catch (error) {
-      if (!ref.mounted) return null;
+      if (!ref.mounted) {
+        return null;
+      }
       state = state.copyWith(busy: false, error: 'Could not save reservation: $error');
       return null;
     }
@@ -568,11 +600,15 @@ class RouterController extends Notifier<RouterState> {
       final source = DeviceManagementDataSource(client);
       await source.remove(sessionId: sessionId, lease: lease);
       final leases = await source.load(sessionId);
-      if (!ref.mounted) return null;
+      if (!ref.mounted) {
+        return null;
+      }
       state = state.copyWith(staticDhcpLeases: leases, busy: false);
       return 'Static DHCP reservation removed';
     } catch (error) {
-      if (!ref.mounted) return null;
+      if (!ref.mounted) {
+        return null;
+      }
       state = state.copyWith(busy: false, error: 'Could not remove reservation: $error');
       return null;
     }
@@ -633,12 +669,16 @@ class RouterController extends Notifier<RouterState> {
           section: existing.name, values: values, reloadFirewall: true);
       }
       final data = await _readManagement(client, sessionId);
-      if (!ref.mounted) return null;
+      if (!ref.mounted) {
+        return null;
+      }
       state = state.copyWith(firewallRules: data.rules,
         firewallRedirects: data.redirects, busy: false);
       return existing == null ? 'Firewall entry added' : 'Firewall entry updated';
     } catch (error) {
-      if (!ref.mounted) return null;
+      if (!ref.mounted) {
+        return null;
+      }
       state = state.copyWith(busy: false, error: 'Firewall update failed: $error');
       return null;
     }
@@ -653,12 +693,16 @@ class RouterController extends Notifier<RouterState> {
         sessionId: sessionId, config: 'firewall', section: entry.name,
         reloadFirewall: true);
       final data = await _readManagement(client, sessionId);
-      if (!ref.mounted) return null;
+      if (!ref.mounted) {
+        return null;
+      }
       state = state.copyWith(firewallRules: data.rules,
         firewallRedirects: data.redirects, busy: false);
       return 'Firewall entry removed';
     } catch (error) {
-      if (!ref.mounted) return null;
+      if (!ref.mounted) {
+        return null;
+      }
       state = state.copyWith(busy: false, error: 'Firewall removal failed: $error');
       return null;
     }
@@ -681,12 +725,16 @@ class RouterController extends Notifier<RouterState> {
       await Future<void>.delayed(const Duration(seconds: 2));
       final overview = await RouterOverviewDataSource(client).load(sessionId);
       final data = await _readManagement(client, sessionId);
-      if (!ref.mounted) return null;
+      if (!ref.mounted) {
+        return null;
+      }
       state = state.copyWith(overview: overview,
         networkSections: data.network, traffic: data.traffic, busy: false);
       return 'Network settings saved. Reconnect if the interface address changed.';
     } catch (error) {
-      if (!ref.mounted) return null;
+      if (!ref.mounted) {
+        return null;
+      }
       state = state.copyWith(busy: false, error: 'Network update failed: $error');
       return null;
     }
@@ -706,12 +754,16 @@ class RouterController extends Notifier<RouterState> {
         timezone: timezone, zonename: zonename, ntpServers: ntpServers);
       final overview = await RouterOverviewDataSource(client).load(sessionId);
       final data = await _readManagement(client, sessionId);
-      if (!ref.mounted) return null;
+      if (!ref.mounted) {
+        return null;
+      }
       state = state.copyWith(overview: overview, systemSections: data.system,
         busy: false);
       return 'System settings saved';
     } catch (error) {
-      if (!ref.mounted) return null;
+      if (!ref.mounted) {
+        return null;
+      }
       state = state.copyWith(busy: false, error: 'System settings update failed: $error');
       return null;
     }
@@ -730,11 +782,15 @@ class RouterController extends Notifier<RouterState> {
         values: {'enabled': enabled ? '1' : '0'},
       );
       final data = await _readManagement(client, sessionId);
-      if (!ref.mounted) return null;
+      if (!ref.mounted) {
+        return null;
+      }
       state = state.copyWith(sqmSections: data.sqm, busy: false);
       return enabled ? 'SQM enabled' : 'SQM disabled';
     } catch (error) {
-      if (!ref.mounted) return null;
+      if (!ref.mounted) {
+        return null;
+      }
       state = state.copyWith(busy: false, error: 'Could not update SQM: $error');
       return null;
     }
@@ -800,11 +856,15 @@ class RouterController extends Notifier<RouterState> {
     state = state.copyWith(busy: true, clearError: true);
     try {
       final bytes = await RouterSystemTransferDataSource(client).createBackup(sessionId);
-      if (!ref.mounted) return null;
+      if (!ref.mounted) {
+        return null;
+      }
       state = state.copyWith(busy: false);
       return bytes;
     } catch (error) {
-      if (!ref.mounted) return null;
+      if (!ref.mounted) {
+        return null;
+      }
       state = state.copyWith(busy: false, error: 'Backup failed: $error');
       return null;
     }
@@ -818,11 +878,15 @@ class RouterController extends Notifier<RouterState> {
     try {
       final listing = await RouterSystemTransferDataSource(client)
           .uploadAndValidateBackup(sessionId, bytes);
-      if (!ref.mounted) return null;
+      if (!ref.mounted) {
+        return null;
+      }
       state = state.copyWith(busy: false);
       return listing;
     } catch (error) {
-      if (!ref.mounted) return null;
+      if (!ref.mounted) {
+        return null;
+      }
       state = state.copyWith(busy: false, error: 'Backup validation failed: $error');
       return null;
     }
@@ -835,11 +899,15 @@ class RouterController extends Notifier<RouterState> {
     state = state.copyWith(busy: true, clearError: true);
     try {
       await RouterSystemTransferDataSource(client).restoreBackup(sessionId);
-      if (!ref.mounted) return null;
+      if (!ref.mounted) {
+        return null;
+      }
       state = state.copyWith(busy: false);
       return 'Backup restored. Router is rebooting; reconnect after it starts.';
     } catch (error) {
-      if (!ref.mounted) return null;
+      if (!ref.mounted) {
+        return null;
+      }
       final message = error.toString().contains('Unable to communicate with router')
           ? 'The router connection closed during restore/reboot. Keep it powered on and reconnect after it restarts.'
           : 'Restore failed: $error';
@@ -856,11 +924,15 @@ class RouterController extends Notifier<RouterState> {
     try {
       final message = await RouterSystemTransferDataSource(client)
           .uploadAndValidateFirmware(sessionId, bytes);
-      if (!ref.mounted) return null;
+      if (!ref.mounted) {
+        return null;
+      }
       state = state.copyWith(busy: false);
       return message;
     } catch (error) {
-      if (!ref.mounted) return null;
+      if (!ref.mounted) {
+        return null;
+      }
       state = state.copyWith(busy: false, error: 'Firmware validation failed: $error');
       return null;
     }
@@ -874,11 +946,15 @@ class RouterController extends Notifier<RouterState> {
     try {
       await RouterSystemTransferDataSource(client).startFirmwareUpgrade(
         sessionId, keepSettings: keepSettings);
-      if (!ref.mounted) return null;
+      if (!ref.mounted) {
+        return null;
+      }
       state = state.copyWith(busy: false);
       return 'Upgrade command submitted. Do not power off the router; wait several minutes before reconnecting.';
     } catch (error) {
-      if (!ref.mounted) return null;
+      if (!ref.mounted) {
+        return null;
+      }
       final message = error.toString().contains('Unable to communicate with router')
           ? 'The router connection closed while starting sysupgrade. Keep it powered on and wait several minutes before reconnecting.'
           : 'Upgrade request returned an error: $error';

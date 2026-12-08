@@ -17,7 +17,9 @@ class RouterManagementScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     UciSection? findSystem(String type) {
       for (final item in state.systemSections) {
-        if (item.type == type) return item;
+        if (item.type == type) {
+          return item;
+        }
       }
       return null;
     }
@@ -42,19 +44,18 @@ class RouterManagementScreen extends ConsumerWidget {
                   contentPadding: EdgeInsets.zero,
                   title: Text(item.name),
                   subtitle: Text(
-                    '↓ ' + _bytes(item.rxBytes) + ' total  ·  ↑ ' + _bytes(item.txBytes) +
-                    '\n' +
-                    '↓ ' + _bytes((state.trafficRates[item.name]?.rxBytesPerSecond ?? 0).round()) +
-                    '/s  ·  ↑ ' + _bytes((state.trafficRates[item.name]?.txBytesPerSecond ?? 0).round()) + '/s',
+                    '↓ ${_bytes(item.rxBytes)} total  ·  ↑ ${_bytes(item.txBytes)} total\n'
+                    '↓ ${_bytes((state.trafficRates[item.name]?.rxBytesPerSecond ?? 0).round())}/s  ·  '
+                    '↑ ${_bytes((state.trafficRates[item.name]?.txBytesPerSecond ?? 0).round())}/s',
                   ),
                 ),
-                if ((state.trafficHistory[item.name]?.length ?? 0) > 1)
+                if (state.trafficHistory[item.name] case final points? when points.length > 1)
                   SizedBox(
                     height: 84,
                     width: double.infinity,
                     child: CustomPaint(
                       painter: _TrafficHistoryPainter(
-                        state.trafficHistory[item.name]!,
+                        points,
                         Theme.of(context).colorScheme.primary,
                         Theme.of(context).colorScheme.tertiary,
                       ),
@@ -83,15 +84,14 @@ class RouterManagementScreen extends ConsumerWidget {
           for (final item in state.networkSections)
             WrtCard(padding: EdgeInsets.zero, child: ListTile(
               title: Text(item.name),
-              subtitle: Text('Protocol: ' + (item.options['proto']?.toString() ?? 'unknown') +
-                '  ·  IP: ' + _value(item.options['ipaddr'])),
+              subtitle: Text('Protocol: ${item.options['proto']?.toString() ?? 'unknown'}  ·  IP: ${_value(item.options['ipaddr'])}'),
               trailing: const Icon(Icons.edit_outlined),
               onTap: state.busy ? null : () => _editNetwork(context, ref, item))),
         const SizedBox(height: 18),
         _header(context, 'Hostname, time & NTP', Icons.schedule),
         WrtCard(padding: EdgeInsets.zero, child: ListTile(
           title: Text(system?.options['hostname']?.toString() ?? 'System settings unavailable'),
-          subtitle: Text('Zone: ' + (system?.options['zonename']?.toString() ?? '—')),
+          subtitle: Text('Zone: ${system?.options['zonename']?.toString() ?? '—'}'),
           trailing: const Icon(Icons.edit_outlined),
           onTap: state.busy || system == null ? null : () => _editSystem(context, ref, system, ntp))),
         const SizedBox(height: 18),
@@ -140,7 +140,9 @@ class RouterManagementScreen extends ConsumerWidget {
               OutlinedButton.icon(
                 onPressed: state.busy ? null : () async {
                   final bytes = await _controller(ref).exportConfigurationBackup();
-                  if (bytes == null || !context.mounted) return;
+                  if (bytes == null || !context.mounted) {
+                    return;
+                  }
                   final saved = await FilePicker.saveFile(
                     fileName: 'openwrt-backup.tar.gz',
                     bytes: bytes,
@@ -160,10 +162,14 @@ class RouterManagementScreen extends ConsumerWidget {
                     type: FileType.custom,
                     allowedExtensions: ['gz'],
                   );
-                  if (file == null) return;
+                  if (file == null) {
+                    return;
+                  }
                   final listing = await _controller(ref)
                       .validateConfigurationRestore(file.readAsByteStream());
-                  if (listing == null || !context.mounted) return;
+                  if (listing == null || !context.mounted) {
+                    return;
+                  }
                   final confirmed = await showDialog<bool>(
                     context: context,
                     builder: (ctx) => AlertDialog(
@@ -192,9 +198,13 @@ class RouterManagementScreen extends ConsumerWidget {
                   final file = await FilePicker.pickFile(
                     type: FileType.any,
                   );
-                  if (file == null) return;
+                  if (file == null) {
+                    return;
+                  }
                   final result = await _controller(ref).validateFirmwareImage(file.readAsByteStream());
-                  if (result == null || !context.mounted) return;
+                  if (result == null || !context.mounted) {
+                    return;
+                  }
                   final keep = await showDialog<bool>(
                     context: context,
                     builder: (ctx) => AlertDialog(
@@ -241,22 +251,22 @@ class RouterManagementScreen extends ConsumerWidget {
     ]));
 
   Widget _firewallList(BuildContext context, WidgetRef ref, List<UciSection> items) {
-    if (items.isEmpty) return const WrtCard(child: Text('No custom entries configured.'));
+    if (items.isEmpty) {
+      return const WrtCard(child: Text('No custom entries configured.'));
+    }
     return WrtCard(padding: EdgeInsets.zero, child: Column(children: [
       for (var i = 0; i < items.length; i++) ...[
         if (i > 0) const Divider(height: 1),
         ListTile(
           title: Text(items[i].options['name']?.toString().isNotEmpty == true
             ? items[i].options['name'].toString() : items[i].name),
-          subtitle: Text((items[i].options['src']?.toString() ?? 'any') + ' → ' +
-            (items[i].options['dest']?.toString() ?? 'any') + ' · ' +
-            (items[i].options['proto']?.toString() ?? 'all')),
+          subtitle: Text('${items[i].options['src']?.toString() ?? 'any'} → ${items[i].options['dest']?.toString() ?? 'any'} · ${items[i].options['proto']?.toString() ?? 'all'}'),
           onTap: () => _editFirewall(context, ref, items[i].type, items[i]),
           trailing: IconButton(icon: const Icon(Icons.delete_outline),
             onPressed: () async {
               final yes = await showDialog<bool>(context: context, builder: (ctx) =>
                 AlertDialog(title: const Text('Delete firewall entry?'),
-                  content: Text('Delete ' + items[i].name + '?'),
+                  content: Text('Delete ${items[i].name}?'),
                   actions: [
                     TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
                     FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
@@ -323,13 +333,17 @@ class RouterManagementScreen extends ConsumerWidget {
     var protocol = section.options['proto']?.toString() ?? 'dhcp';
     final save = await showDialog<bool>(context: context, builder: (ctx) =>
       StatefulBuilder(builder: (ctx, setState) => AlertDialog(
-        title: Text('Configure ' + section.name),
+        title: Text('Configure ${section.name}'),
         content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
           DropdownButtonFormField<String>(initialValue: protocol,
             decoration: const InputDecoration(labelText: 'Protocol'),
             items: const ['dhcp', 'static', 'pppoe', 'none'].map((v) =>
               DropdownMenuItem(value: v, child: Text(v))).toList(),
-            onChanged: (v) { if (v != null) setState(() => protocol = v); }),
+            onChanged: (v) {
+              if (v != null) {
+                setState(() => protocol = v);
+              }
+            }),
           if (protocol == 'static') ...[
             _field(ip, 'IPv4 address'), _field(mask, 'Netmask'),
             _field(gateway, 'Gateway'),
@@ -389,7 +403,7 @@ class RouterManagementScreen extends ConsumerWidget {
 
   Widget _service(String name, int count) => ListTile(
     contentPadding: EdgeInsets.zero, title: Text(name),
-    subtitle: Text(count == 0 ? 'Not installed or not accessible' : '$count UCI sections detected'),
+    subtitle: Text(count == 0 ? 'Not installed or not accessible' : '${count} UCI sections detected'),
     leading: Icon(count == 0 ? Icons.extension_outlined : Icons.check_circle_outline));
 
   Widget _field(TextEditingController controller, String label, {bool obscureText = false}) => Padding(
@@ -401,10 +415,16 @@ class RouterManagementScreen extends ConsumerWidget {
     value is List ? value.join(separator) : value?.toString() ?? '—';
 
   String _bytes(int value) {
-    if (value < 1024) return '$value B';
-    if (value < 1048576) return (value / 1024).toStringAsFixed(1) + ' KB';
-    if (value < 1073741824) return (value / 1048576).toStringAsFixed(1) + ' MB';
-    return (value / 1073741824).toStringAsFixed(2) + ' GB';
+    if (value < 1024) {
+      return '$value B';
+    }
+    if (value < 1048576) {
+      return '${(value / 1024).toStringAsFixed(1)} KB';
+    }
+    if (value < 1073741824) {
+      return '${(value / 1048576).toStringAsFixed(1)} MB';
+    }
+    return '${(value / 1073741824).toStringAsFixed(2)} GB';
   }
 
 }
@@ -419,7 +439,9 @@ class _TrafficHistoryPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (points.length < 2 || size.width <= 0 || size.height <= 0) return;
+    if (points.length < 2 || size.width <= 0 || size.height <= 0) {
+      return;
+    }
     final maxRate = points.fold<double>(1, (value, point) {
       final current = point.rxBytesPerSecond > point.txBytesPerSecond
           ? point.rxBytesPerSecond : point.txBytesPerSecond;
