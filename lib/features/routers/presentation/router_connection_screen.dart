@@ -1,48 +1,33 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/design_system/wrt_components.dart';
-import '../../../core/network/ubus_client.dart';
-import '../../authentication/data/ubus_auth_data_source.dart';
 import '../../settings/presentation/theme_settings_screen.dart';
 import '../../wireless/data/wireless_data_source.dart';
-import '../data/router_overview_data_source.dart';
-import '../data/router_profile_repository.dart';
+import 'router_controller.dart';
 import '../domain/router_profile.dart';
 import 'screens/router_dashboard_screen.dart';
 import 'screens/router_devices_screen.dart';
 import 'screens/router_system_screen.dart';
 import 'screens/router_wifi_screen.dart';
 
-class RouterConnectionScreen extends StatefulWidget {
+class RouterConnectionScreen extends ConsumerStatefulWidget {
   const RouterConnectionScreen({super.key});
 
   @override
-  State<RouterConnectionScreen> createState() => _RouterConnectionScreenState();
+  ConsumerState<RouterConnectionScreen> createState() =>
+      _RouterConnectionScreenState();
 }
 
-class _RouterConnectionScreenState extends State<RouterConnectionScreen> {
-  final _repository = RouterProfileRepository();
+class _RouterConnectionScreenState
+    extends ConsumerState<RouterConnectionScreen> {
   final _nameController = TextEditingController();
   final _urlController = TextEditingController(text: 'http://192.168.1.1');
   final _usernameController = TextEditingController(text: 'root');
   final _passwordController = TextEditingController();
 
-  List<RouterProfile> _profiles = const [];
-  String? _connectedName;
-  RouterOverview? _overview;
-  List<WirelessRadio> _wirelessRadios = const [];
-  UbusClient? _activeClient;
-  String? _activeSessionId;
-  bool _loading = true;
-  bool _busy = false;
-  String? _error;
-  int _selectedTab = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadProfiles();
-  }
+  RouterController get _controller =>
+      ref.read(routerControllerProvider.notifier);
 
   @override
   void dispose() {
@@ -51,23 +36,6 @@ class _RouterConnectionScreenState extends State<RouterConnectionScreen> {
     _usernameController.dispose();
     _passwordController.dispose();
     super.dispose();
-  }
-
-  Future<void> _loadProfiles() async {
-    try {
-      final profiles = await _repository.loadAll();
-      if (!mounted) return;
-      setState(() {
-        _profiles = profiles;
-        _loading = false;
-      });
-    } catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _loading = false;
-        _error = 'Unable to read saved routers: $error';
-      });
-    }
   }
 
   Future<void> _addRouter() async {
@@ -170,110 +138,22 @@ class _RouterConnectionScreenState extends State<RouterConnectionScreen> {
   }
 
   Future<void> _connect(RouterProfile profile) async {
-    setState(() {
-      _busy = true;
-      _error = null;
-      _overview = null;
-    });
-    try {
-      final client = UbusClient(routerUrl: profile.url);
-      final session = await UbusAuthDataSource(client).login(
-        username: profile.username,
-        password: profile.password,
-      );
-      final overview =
-          await RouterOverviewDataSource(client).load(session.id);
-      final wireless = await _readWireless(client, session.id);
-      if (!mounted) return;
-      setState(() {
-        _connectedName = profile.name;
-        _overview = overview;
-        _wirelessRadios = wireless;
-        _activeClient = client;
-        _activeSessionId = session.id;
-        _selectedTab = 0;
-        _busy = false;
-      });
-      _showMessage('Connected to ${profile.name}');
-    } catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _busy = false;
-        _error = 'Connection failed: $error';
-      });
-    }
-  }
-
-  Future<void> _refreshOverview() async {
-    final client = _activeClient;
-    final sessionId = _activeSessionId;
-    if (client == null || sessionId == null || _busy) return;
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      final overview =
-          await RouterOverviewDataSource(client).load(sessionId);
-      final wireless = await _readWireless(client, sessionId);
-      if (!mounted) return;
-      setState(() {
-        _overview = overview;
-        _wirelessRadios = wireless;
-        _busy = false;
-      });
-    } catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _busy = false;
-        _error = 'Refresh failed: $error';
-      });
-    }
-  }
-
-  Future<List<WirelessRadio>> _readWireless(
-    UbusClient client,
-    String sessionId,
-  ) async {
-    try {
-      return await WirelessDataSource(client).load(sessionId);
-    } catch (_) {
-      return const [];
-    }
+    await _controller.connect(profile);
+    if (!mounted) return;
+    final state = ref.read(routerControllerProvider);
+    if (state.isConnected) _showMessage('Connected to ${profile.name}');
   }
 
   Future<void> _setWirelessEnabled(
     WirelessRadio radio,
     bool enabled,
   ) async {
-    final client = _activeClient;
-    final sessionId = _activeSessionId;
-    if (client == null || sessionId == null || _busy) return;
-    setState(() => _busy = true);
-    try {
-      await WirelessDataSource(client).setEnabled(
-        sessionId: sessionId,
-        device: radio.device,
-        enabled: enabled,
-      );
-      await Future<void>.delayed(const Duration(seconds: 2));
-      final radios = await WirelessDataSource(client).load(sessionId);
-      if (!mounted) return;
-      setState(() {
-        _wirelessRadios = radios;
-        _busy = false;
-      });
-      _showMessage(enabled ? 'Wi-Fi radio enabled' : 'Wi-Fi radio disabled');
-    } catch (error) {
-      if (!mounted) return;
-      setState(() => _busy = false);
-      _showMessage('Could not change Wi-Fi state: $error');
-    }
+    final message = await _controller.setWirelessEnabled(radio, enabled);
+    if (message != null && mounted) _showMessage(message);
   }
 
   Future<void> _remove(RouterProfile profile) async {
-    await _repository.delete(profile.id);
-    await _loadProfiles();
+    await _controller.deleteProfile(profile.id);
   }
 
   Future<void> _showRouterPicker() async {
@@ -349,7 +229,8 @@ class _RouterConnectionScreenState extends State<RouterConnectionScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final connected = _activeClient != null && _overview != null;
+    final state = ref.watch(routerControllerProvider);
+    final connected = state.isConnected;
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 16,
@@ -373,7 +254,7 @@ class _RouterConnectionScreenState extends State<RouterConnectionScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(_connectedName ?? 'WrtPulse'),
+                  Text(state.connectedName ?? 'WrtPulse'),
                   Text(
                     connected ? 'OpenWrt router' : 'Router manager',
                     style: Theme.of(context).textTheme.bodySmall,
@@ -392,7 +273,7 @@ class _RouterConnectionScreenState extends State<RouterConnectionScreen> {
           if (connected)
             IconButton(
               tooltip: 'Refresh router',
-              onPressed: _busy ? null : _refreshOverview,
+              onPressed: state.busy ? null : _controller.refresh,
               icon: const Icon(Icons.refresh),
             ),
           IconButton(
@@ -402,16 +283,15 @@ class _RouterConnectionScreenState extends State<RouterConnectionScreen> {
           ),
         ],
       ),
-      body: _loading
+      body: state.loading
           ? const Center(child: CircularProgressIndicator())
           : connected
-              ? _buildConnectedPage()
-              : _buildRouterPickerPage(),
+              ? _buildConnectedPage(state)
+              : _buildRouterPickerPage(state),
       bottomNavigationBar: connected
           ? NavigationBar(
-              selectedIndex: _selectedTab,
-              onDestinationSelected: (index) =>
-                  setState(() => _selectedTab = index),
+              selectedIndex: state.selectedTab,
+              onDestinationSelected: _controller.selectTab,
               destinations: const [
                 NavigationDestination(
                   icon: Icon(Icons.dashboard_outlined),
@@ -439,40 +319,36 @@ class _RouterConnectionScreenState extends State<RouterConnectionScreen> {
     );
   }
 
-  Widget _buildConnectedPage() {
-    final overview = _overview!;
+  Widget _buildConnectedPage(RouterState state) {
+    final overview = state.overview!;
     return Column(
       children: [
-        if (_busy) const LinearProgressIndicator(minHeight: 2),
-        if (_error != null) _errorBanner(_error!),
+        if (state.busy) const LinearProgressIndicator(minHeight: 2),
+        if (state.error != null) _errorBanner(state.error!),
         Expanded(
           child: IndexedStack(
-            index: _selectedTab,
+            index: state.selectedTab,
             children: [
               RouterDashboardScreen(
                 overview: overview,
-                connectedName: _connectedName ?? 'OpenWrt',
-                wirelessRadios: _wirelessRadios,
-                busy: _busy,
-                onRefresh: _refreshOverview,
-                onManageWifi: () => setState(() => _selectedTab = 2),
-                onToggleRadio: (radio) => _setWirelessEnabled(
-                  radio,
-                  !radio.enabled,
-                ),
+                connectedName: state.connectedName ?? 'OpenWrt',
+                wirelessRadios: state.wirelessRadios,
+                busy: state.busy,
+                onRefresh: _controller.refresh,
+                onManageWifi: () => _controller.selectTab(2),
+                onToggleRadio: (radio) =>
+                    _setWirelessEnabled(radio, !radio.enabled),
               ),
               RouterDevicesScreen(overview: overview),
               RouterWifiScreen(
-                radios: _wirelessRadios,
-                busy: _busy,
-                onToggle: (radio) => _setWirelessEnabled(
-                  radio,
-                  !radio.enabled,
-                ),
+                radios: state.wirelessRadios,
+                busy: state.busy,
+                onToggle: (radio) =>
+                    _setWirelessEnabled(radio, !radio.enabled),
               ),
               RouterSystemScreen(
                 overview: overview,
-                connectedName: _connectedName ?? '',
+                connectedName: state.connectedName ?? '',
                 onOpenThemeSettings: _openThemeSettings,
                 onSwitchRouter: _showRouterPicker,
               ),
@@ -483,13 +359,15 @@ class _RouterConnectionScreenState extends State<RouterConnectionScreen> {
     );
   }
 
-  Widget _buildRouterPickerPage() {
+  Widget _buildRouterPickerPage(RouterState state) {
     final colors = Theme.of(context).colorScheme;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 24, 16, 32),
       children: [
-        Text('Your network, clearly.',
-          style: Theme.of(context).textTheme.headlineMedium),
+        Text(
+          'Your network, clearly.',
+          style: Theme.of(context).textTheme.headlineMedium,
+        ),
         const SizedBox(height: 7),
         Text(
           'Connect to an OpenWrt router to monitor devices, manage Wi-Fi and inspect system status.',
@@ -510,12 +388,17 @@ class _RouterConnectionScreenState extends State<RouterConnectionScreen> {
                   color: colors.primary.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(22),
                 ),
-                child: Icon(Icons.router_outlined,
-                  color: colors.primary, size: 34),
+                child: Icon(
+                  Icons.router_outlined,
+                  color: colors.primary,
+                  size: 34,
+                ),
               ),
               const SizedBox(height: 15),
               Text(
-                _profiles.isEmpty ? 'Connect your first router' : 'Choose a router',
+                state.profiles.isEmpty
+                    ? 'Connect your first router'
+                    : 'Choose a router',
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 7),
@@ -536,10 +419,10 @@ class _RouterConnectionScreenState extends State<RouterConnectionScreen> {
             ],
           ),
         ),
-        if (_profiles.isNotEmpty) ...[
+        if (state.profiles.isNotEmpty) ...[
           const SizedBox(height: 24),
           const WrtSectionHeader(title: 'Saved routers'),
-          for (final profile in _profiles)
+          for (final profile in state.profiles)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: WrtCard(
@@ -551,19 +434,19 @@ class _RouterConnectionScreenState extends State<RouterConnectionScreen> {
                   title: Text(profile.name),
                   subtitle: WrtMonoText(profile.url),
                   trailing: const Icon(Icons.chevron_right),
-                  onTap: _busy ? null : () => _connect(profile),
+                  onTap: state.busy ? null : () => _connect(profile),
                 ),
               ),
             ),
         ],
-        if (_busy) ...[
+        if (state.busy) ...[
           const SizedBox(height: 18),
           const Center(child: CircularProgressIndicator()),
           const Center(child: Text('Connecting to router…')),
         ],
-        if (_error != null) ...[
+        if (state.error != null) ...[
           const SizedBox(height: 16),
-          _errorBanner(_error!),
+          _errorBanner(state.error!),
         ],
       ],
     );
@@ -584,13 +467,13 @@ class _RouterConnectionScreenState extends State<RouterConnectionScreen> {
           Icon(Icons.error_outline, color: colors.onErrorContainer),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(message,
-              style: TextStyle(color: colors.onErrorContainer)),
+            child: Text(
+              message,
+              style: TextStyle(color: colors.onErrorContainer),
+            ),
           ),
         ],
       ),
     );
   }
-
-
 }
