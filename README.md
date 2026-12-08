@@ -1,5 +1,11 @@
 # openwrt-app
 
+[English](README.md) · [简体中文文档](docs/README.zh-CN.md)
+
+![OpenWrt App preview](assets/openwrt-app-preview.svg)
+
+<sub>Conceptual interface preview; sample values are illustrative, not live router data.</sub>
+
 A cross-platform Flutter client for managing OpenWrt routers on Android and iOS.
 
 ## Current capabilities
