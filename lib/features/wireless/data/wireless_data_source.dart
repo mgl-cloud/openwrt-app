@@ -198,6 +198,8 @@ class WirelessDataSource {
     );
   }
 
+
+  /// Applies SSID and security together in one UCI commit and network reload.
   Future<void> setSettings({
     required String sessionId,
     required String section,
@@ -209,8 +211,9 @@ class WirelessDataSource {
     if (section.trim().isEmpty) {
       throw ArgumentError('Wireless configuration section is missing');
     }
-    if (normalizedSsid.isEmpty || utf8.encode(normalizedSsid).length > 32 ||
-        normalizedSsid.contains(RegExp(r'[\\x00-\\x1F\\x7F]'))) {
+    if (normalizedSsid.isEmpty ||
+        utf8.encode(normalizedSsid).length > 32 ||
+        normalizedSsid.codeUnits.any((code) => code < 32 || code == 127)) {
       throw ArgumentError('SSID must contain 1 to 32 printable UTF-8 bytes');
     }
     const supportedEncryption = {'none', 'psk2', 'sae', 'sae-mixed'};
@@ -219,30 +222,17 @@ class WirelessDataSource {
     }
     if (encryption != 'none') {
       final bytes = utf8.encode(password);
-      final validPassphrase = bytes.length >= 8 && bytes.length <= 63 &&
-          !password.contains(RegExp(r'[\\x00-\\x1F\\x7F]'));
-      final validRawPsk = encryption == 'psk2' && bytes.length == 64 &&
-          RegExp(r'^[0-9a-fA-F]{64}
-    final config = value['config'] is Map ? value['config'] as Map : const {};
-    final status = value['status'] is Map ? value['status'] as Map : const {};
-    return WirelessInterface(
-      name: _string(value['ifname']).isNotEmpty
-          ? _string(value['ifname'])
-          : _string(value['section']),
-      section: _string(value['section']),
-      ssid: _string(config['ssid']),
-      mode: _string(config['mode']),
-      encryption: _string(config['encryption']),
-      network: _string(config['network']),
-      up: status['up'] == true,
-    );
-  }
-
-  String _string(dynamic value) => value == null ? '' : value.toString();
-}
-).hasMatch(password);
+      final hasControlCharacter =
+          password.codeUnits.any((code) => code < 32 || code == 127);
+      final validPassphrase =
+          bytes.length >= 8 && bytes.length <= 63 && !hasControlCharacter;
+      final validRawPsk = encryption == 'psk2' &&
+          bytes.length == 64 &&
+          RegExp(r'^[0-9a-fA-F]{64}$').hasMatch(password);
       if (!validPassphrase && !validRawPsk) {
-        throw ArgumentError('Wi-Fi password must be 8–63 UTF-8 bytes; WPA2 also accepts a 64-digit hexadecimal PSK');
+        throw ArgumentError(
+          'Wi-Fi password must be 8–63 UTF-8 bytes; WPA2 also accepts a 64-digit hexadecimal PSK',
+        );
       }
     } else if (password.isNotEmpty) {
       throw ArgumentError('Open networks cannot have a password');

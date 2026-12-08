@@ -72,6 +72,7 @@ class DeviceManagementDataSource {
     if (!RegExp(r'^[a-zA-Z0-9_]+$').hasMatch(section)) {
       throw StateError('Router did not return a valid DHCP host section');
     }
+    await _ensureUnique(sessionId, mac, ip, excludingSection: section);
     await _rpc.call(
       sessionId: sessionId,
       object: 'uci',
@@ -145,6 +146,7 @@ class DeviceManagementDataSource {
     );
   }
 
+
   Future<void> _ensureUnique(
     String sessionId,
     String mac,
@@ -169,38 +171,20 @@ class DeviceManagementDataSource {
       throw ArgumentError('Device name must contain 1–64 printable characters');
     }
     final firstOctet = int.tryParse(mac.split(':').first, radix: 16);
-    if (!RegExp(r'^(?:[0-9A-F]{2}:){5}[0-9A-F]{2}
-      throw ArgumentError('Enter a valid unicast MAC address');
-    }
-    if (!_isIpv4(ip)) throw ArgumentError('Enter a valid IPv4 address');
-    final firstOctet = int.parse(ip.split('.').first);
-    if (firstOctet == 0 || firstOctet == 127 || firstOctet >= 224 || ip == '255.255.255.255') {
-      throw ArgumentError('This IPv4 address cannot be used for a DHCP reservation');
-    }
-  }
-
-  bool _isIpv4(String value) {
-    final parts = value.split('.');
-    if (parts.length != 4) return false;
-    for (final part in parts) {
-      final number = int.tryParse(part);
-      if (number == null || number < 0 || number > 255 ||
-          (part.length > 1 && part.startsWith('0'))) {
-        return false;
-      }
-    }
-    return true;
-  }
-
-  String _string(dynamic value) => value == null ? '' : value.toString();
-}
-).hasMatch(mac) ||
+    if (!RegExp(r'^(?:[0-9A-F]{2}:){5}[0-9A-F]{2}$').hasMatch(mac) ||
         firstOctet == null ||
         firstOctet.isOdd ||
         mac == '00:00:00:00:00:00') {
       throw ArgumentError('Enter a valid unicast MAC address');
     }
     if (!_isIpv4(ip)) throw ArgumentError('Enter a valid IPv4 address');
+    final firstIpOctet = int.parse(ip.split('.').first);
+    if (firstIpOctet == 0 ||
+        firstIpOctet == 127 ||
+        firstIpOctet >= 224 ||
+        ip == '255.255.255.255') {
+      throw ArgumentError('This IPv4 address cannot be used for a DHCP reservation');
+    }
   }
 
   bool _isIpv4(String value) {
