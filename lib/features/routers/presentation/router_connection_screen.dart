@@ -116,8 +116,7 @@ class _RouterConnectionScreenState
       password: _passwordController.text,
     );
     try {
-      await _repository.save(profile);
-      await _loadProfiles();
+      await _controller.saveProfile(profile);
       if (mounted) _showMessage('Router profile saved securely');
     } catch (error) {
       if (mounted) _showMessage('Could not save router: $error');
@@ -157,6 +156,7 @@ class _RouterConnectionScreenState
   }
 
   Future<void> _showRouterPicker() async {
+    final profiles = ref.read(routerControllerProvider).profiles;
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -168,10 +168,12 @@ class _RouterConnectionScreenState
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Your routers',
-                style: Theme.of(context).textTheme.titleLarge),
+              Text(
+                'Your routers',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
               const SizedBox(height: 12),
-              for (final profile in _profiles)
+              for (final profile in profiles)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const CircleAvatar(
@@ -188,9 +190,7 @@ class _RouterConnectionScreenState
                     icon: const Icon(Icons.delete_outline),
                     onPressed: () async {
                       await _remove(profile);
-                      if (sheetContext.mounted) {
-                        Navigator.pop(sheetContext);
-                      }
+                      if (sheetContext.mounted) Navigator.pop(sheetContext);
                     },
                   ),
                 ),
