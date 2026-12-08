@@ -1,0 +1,211 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/network/ubus_client.dart';
+import '../../authentication/data/ubus_auth_data_source.dart';
+import '../../wireless/data/wireless_data_source.dart';
+import '../data/router_overview_data_source.dart';
+import '../data/router_profile_repository.dart';
+import '../domain/router_profile.dart';
+
+final routerProfileRepositoryProvider = Provider<RouterProfileRepository>(
+  (ref) => RouterProfileRepository(),
+);
+
+final routerControllerProvider =
+    NotifierProvider<RouterController, RouterState>(RouterController.new);
+
+class RouterState {
+  const RouterState({
+    this.profiles = const [],
+    this.connectedName,
+    this.overview,
+    this.wirelessRadios = const [],
+    this.loading = true,
+    this.busy = false,
+    this.error,
+    this.selectedTab = 0,
+  });
+
+  final List<RouterProfile> profiles;
+  final String? connectedName;
+  final RouterOverview? overview;
+  final List<WirelessRadio> wirelessRadios;
+  final bool loading;
+  final bool busy;
+  final String? error;
+  final int selectedTab;
+
+  bool get isConnected => overview != null;
+
+  RouterState copyWith({
+    List<RouterProfile>? profiles,
+    String? connectedName,
+    RouterOverview? overview,
+    List<WirelessRadio>? wirelessRadios,
+    bool? loading,
+    bool? busy,
+    String? error,
+    bool clearError = false,
+    bool clearOverview = false,
+    bool clearConnectedName = false,
+    int? selectedTab,
+  }) {
+    return RouterState(
+      profiles: profiles ?? this.profiles,
+      connectedName: clearConnectedName
+          ? null
+          : connectedName ?? this.connectedName,
+      overview: clearOverview ? null : overview ?? this.overview,
+      wirelessRadios: wirelessRadios ?? this.wirelessRadios,
+      loading: loading ?? this.loading,
+      busy: busy ?? this.busy,
+      error: clearError ? null : error ?? this.error,
+      selectedTab: selectedTab ?? this.selectedTab,
+    );
+  }
+}
+
+/// Coordinates router sessions and feature data sources independently of UI.
+class RouterController extends Notifier<RouterState> {
+  UbusClient? _activeClient;
+  String? _activeSessionId;
+
+  RouterProfileRepository get _repository =>
+      ref.read(routerProfileRepositoryProvider);
+
+  @override
+  RouterState build() {
+    Future<void>.microtask(loadProfiles);
+    return const RouterState();
+  }
+
+  Future<void> loadProfiles() async {
+    try {
+      final profiles = await _repository.loadAll();
+      if (!ref.mounted) return;
+      state = state.copyWith(profiles: profiles, loading: false);
+    } catch (error) {
+      if (!ref.mounted) return;
+      state = state.copyWith(
+        loading: false,
+        error: 'Unable to read saved routers: $error',
+      );
+    }
+  }
+
+  Future<void> saveProfile(RouterProfile profile) async {
+    await _repository.save(profile);
+    await loadProfiles();
+  }
+
+  Future<void> deleteProfile(String id) async {
+    await _repository.delete(id);
+    await loadProfiles();
+  }
+
+  Future<void> connect(RouterProfile profile) async {
+    state = state.copyWith(
+      busy: true,
+      clearError: true,
+      clearOverview: true,
+      clearConnectedName: true,
+      wirelessRadios: const [],
+    );
+    try {
+      final client = UbusClient(routerUrl: profile.url);
+      final session = await UbusAuthDataSource(client).login(
+        username: profile.username,
+        password: profile.password,
+      );
+      final overview = await RouterOverviewDataSource(client).load(session.id);
+      final wireless = await _readWireless(client, session.id);
+      if (!ref.mounted) return;
+      _activeClient = client;
+      _activeSessionId = session.id;
+      state = state.copyWith(
+        connectedName: profile.name,
+        overview: overview,
+        wirelessRadios: wireless,
+        selectedTab: 0,
+        busy: false,
+        clearError: true,
+      );
+    } catch (error) {
+      if (!ref.mounted) return;
+      _activeClient = null;
+      _activeSessionId = null;
+      state = state.copyWith(
+        busy: false,
+        error: 'Connection failed: $error',
+      );
+    }
+  }
+
+  Future<void> refresh() async {
+    final client = _activeClient;
+    final sessionId = _activeSessionId;
+    if (client == null || sessionId == null || state.busy) return;
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      final overview = await RouterOverviewDataSource(client).load(sessionId);
+      final wireless = await _readWireless(client, sessionId);
+      if (!ref.mounted) return;
+      state = state.copyWith(
+        overview: overview,
+        wirelessRadios: wireless,
+        busy: false,
+        clearError: true,
+      );
+    } catch (error) {
+      if (!ref.mounted) return;
+      state = state.copyWith(
+        busy: false,
+        error: 'Refresh failed: $error',
+      );
+    }
+  }
+
+  Future<String?> setWirelessEnabled(
+    WirelessRadio radio,
+    bool enabled,
+  ) async {
+    final client = _activeClient;
+    final sessionId = _activeSessionId;
+    if (client == null || sessionId == null || state.busy) return null;
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      await WirelessDataSource(client).setEnabled(
+        sessionId: sessionId,
+        device: radio.device,
+        enabled: enabled,
+      );
+      await Future<void>.delayed(const Duration(seconds: 2));
+      final radios = await WirelessDataSource(client).load(sessionId);
+      if (!ref.mounted) return null;
+      state = state.copyWith(wirelessRadios: radios, busy: false);
+      return enabled ? 'Wi-Fi radio enabled' : 'Wi-Fi radio disabled';
+    } catch (error) {
+      if (!ref.mounted) return null;
+      state = state.copyWith(
+        busy: false,
+        error: 'Could not change Wi-Fi state: $error',
+      );
+      return null;
+    }
+  }
+
+  Future<List<WirelessRadio>> _readWireless(
+    UbusClient client,
+    String sessionId,
+  ) async {
+    try {
+      return await WirelessDataSource(client).load(sessionId);
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  void selectTab(int index) {
+    state = state.copyWith(selectedTab: index);
+  }
+}
