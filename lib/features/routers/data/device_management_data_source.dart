@@ -138,8 +138,8 @@ class DeviceManagementDataSource {
     );
     await _rpc.call(
       sessionId: sessionId,
-      object: 'dhcp',
-      method: 'reload',
+      object: 'uci',
+      method: 'reload_config',
     );
   }
 

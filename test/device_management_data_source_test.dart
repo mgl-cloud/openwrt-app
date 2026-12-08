@@ -14,7 +14,7 @@ void main() {
             'mac': 'aa:bb:cc:dd:ee:ff',
             'ip': '192.168.1.20',
           },
-          'cfg002': {' .type': 'interface'},
+          'cfg002': {'.type': 'interface'},
         },
       };
       final leases = await DeviceManagementDataSource(rpc).load('sid');
@@ -33,7 +33,7 @@ void main() {
         ipAddress: '192.168.1.20',
       );
       expect(rpc.calls.map((call) => call['method']), [
-        'add', 'set', 'commit', 'reload',
+        'add', 'set', 'commit', 'reload_config',
       ]);
       expect(rpc.calls[1]['arguments']['values'], {
         'name': 'NAS',
