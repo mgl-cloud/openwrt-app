@@ -247,7 +247,7 @@ class RouterManagementScreen extends ConsumerWidget {
       Icon(icon, size: 19, color: Theme.of(context).colorScheme.primary),
       const SizedBox(width: 8),
       Expanded(child: Text(title, style: Theme.of(context).textTheme.titleMedium)),
-      if (action != null) action,
+      ?action,
     ]));
 
   Widget _firewallList(BuildContext context, WidgetRef ref, List<UciSection> items) {
@@ -403,7 +403,7 @@ class RouterManagementScreen extends ConsumerWidget {
 
   Widget _service(String name, int count) => ListTile(
     contentPadding: EdgeInsets.zero, title: Text(name),
-    subtitle: Text(count == 0 ? 'Not installed or not accessible' : '${count} UCI sections detected'),
+    subtitle: Text(count == 0 ? 'Not installed or not accessible' : '$count UCI sections detected'),
     leading: Icon(count == 0 ? Icons.extension_outlined : Icons.check_circle_outline));
 
   Widget _field(TextEditingController controller, String label, {bool obscureText = false}) => Padding(

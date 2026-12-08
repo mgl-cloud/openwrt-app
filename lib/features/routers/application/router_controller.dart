@@ -152,10 +152,14 @@ class RouterController extends Notifier<RouterState> {
   Future<void> loadProfiles() async {
     try {
       final profiles = await _repository.loadAll();
-      if (!ref.mounted) return;
+      if (!ref.mounted) {
+        return;
+      }
       state = state.copyWith(profiles: profiles, loading: false);
     } catch (error) {
-      if (!ref.mounted) return;
+      if (!ref.mounted) {
+        return;
+      }
       state = state.copyWith(
         loading: false,
         error: 'Unable to read saved routers: $error',
@@ -240,7 +244,9 @@ class RouterController extends Notifier<RouterState> {
         }
         await connectingClient.close();
       }
-      if (!ref.mounted) return;
+      if (!ref.mounted) {
+        return;
+      }
       _activeClient = null;
       _activeSessionId = null;
       state = state.copyWith(
@@ -260,7 +266,9 @@ class RouterController extends Notifier<RouterState> {
       final wireless = await _readWireless(client, sessionId);
       final staticLeases = await _readStaticLeases(client, sessionId);
       final management = await _readManagement(client, sessionId);
-      if (!ref.mounted) return;
+      if (!ref.mounted) {
+        return;
+      }
       state = state.copyWith(
         overview: overview,
         wirelessRadios: wireless,
@@ -276,7 +284,9 @@ class RouterController extends Notifier<RouterState> {
         clearError: true,
       );
     } catch (error) {
-      if (!ref.mounted) return;
+      if (!ref.mounted) {
+        return;
+      }
       state = state.copyWith(
         busy: false,
         error: 'Refresh failed: $error',
@@ -330,7 +340,9 @@ class RouterController extends Notifier<RouterState> {
   ) async {
     final client = _activeClient;
     final sessionId = _activeSessionId;
-    if (client == null || sessionId == null || state.busy) return null;
+    if (client == null || sessionId == null || state.busy) {
+      return null;
+    }
     state = state.copyWith(busy: true, clearError: true);
     try {
       await RouterOverviewDataSource(client).setInterfaceEnabled(
@@ -363,7 +375,9 @@ class RouterController extends Notifier<RouterState> {
   ) async {
     final client = _activeClient;
     final sessionId = _activeSessionId;
-    if (client == null || sessionId == null || state.busy) return null;
+    if (client == null || sessionId == null || state.busy) {
+      return null;
+    }
     state = state.copyWith(busy: true, clearError: true);
     try {
       await WirelessDataSource(client).setEnabled(
@@ -396,7 +410,9 @@ class RouterController extends Notifier<RouterState> {
   ) async {
     final client = _activeClient;
     final sessionId = _activeSessionId;
-    if (client == null || sessionId == null || state.busy) return null;
+    if (client == null || sessionId == null || state.busy) {
+      return null;
+    }
     state = state.copyWith(busy: true, clearError: true);
     try {
       await WirelessDataSource(client).setSsid(
@@ -430,7 +446,9 @@ class RouterController extends Notifier<RouterState> {
   }) async {
     final client = _activeClient;
     final sessionId = _activeSessionId;
-    if (client == null || sessionId == null || state.busy) return null;
+    if (client == null || sessionId == null || state.busy) {
+      return null;
+    }
     state = state.copyWith(busy: true, clearError: true);
     try {
       await WirelessDataSource(client).setSecurity(
@@ -466,7 +484,9 @@ class RouterController extends Notifier<RouterState> {
   }) async {
     final client = _activeClient;
     final sessionId = _activeSessionId;
-    if (client == null || sessionId == null || state.busy) return null;
+    if (client == null || sessionId == null || state.busy) {
+      return null;
+    }
     state = state.copyWith(busy: true, clearError: true);
     try {
       await WirelessDataSource(client).setSettings(
@@ -497,7 +517,9 @@ class RouterController extends Notifier<RouterState> {
 
   Future<void> disconnect() async {
     await _releaseActiveSession();
-    if (!ref.mounted) return;
+    if (!ref.mounted) {
+        return;
+      }
     state = state.copyWith(
       clearOverview: true,
       clearConnectedName: true,
@@ -512,7 +534,9 @@ class RouterController extends Notifier<RouterState> {
   Future<String?> rebootRouter() async {
     final client = _activeClient;
     final sessionId = _activeSessionId;
-    if (client == null || sessionId == null || state.busy) return null;
+    if (client == null || sessionId == null || state.busy) {
+      return null;
+    }
     state = state.copyWith(busy: true, clearError: true);
     try {
       await client.call(
@@ -556,7 +580,9 @@ class RouterController extends Notifier<RouterState> {
   }) async {
     final client = _activeClient;
     final sessionId = _activeSessionId;
-    if (client == null || sessionId == null || state.busy) return null;
+    if (client == null || sessionId == null || state.busy) {
+      return null;
+    }
     state = state.copyWith(busy: true, clearError: true);
     try {
       final source = DeviceManagementDataSource(client);
@@ -594,7 +620,9 @@ class RouterController extends Notifier<RouterState> {
   Future<String?> removeStaticDhcpLease(StaticDhcpLease lease) async {
     final client = _activeClient;
     final sessionId = _activeSessionId;
-    if (client == null || sessionId == null || state.busy) return null;
+    if (client == null || sessionId == null || state.busy) {
+      return null;
+    }
     state = state.copyWith(busy: true, clearError: true);
     try {
       final source = DeviceManagementDataSource(client);
@@ -657,7 +685,9 @@ class RouterController extends Notifier<RouterState> {
     required Map<String, dynamic> values,
   }) async {
     final client = _activeClient; final sessionId = _activeSessionId;
-    if (client == null || sessionId == null || state.busy) return null;
+    if (client == null || sessionId == null || state.busy) {
+      return null;
+    }
     state = state.copyWith(busy: true, clearError: true);
     try {
       final source = RouterManagementDataSource(client);
@@ -686,7 +716,9 @@ class RouterController extends Notifier<RouterState> {
 
   Future<String?> removeFirewallEntry(UciSection entry) async {
     final client = _activeClient; final sessionId = _activeSessionId;
-    if (client == null || sessionId == null || state.busy) return null;
+    if (client == null || sessionId == null || state.busy) {
+      return null;
+    }
     state = state.copyWith(busy: true, clearError: true);
     try {
       await RouterManagementDataSource(client).removeSection(
@@ -715,7 +747,9 @@ class RouterController extends Notifier<RouterState> {
     List<String> dns = const [],
   }) async {
     final client = _activeClient; final sessionId = _activeSessionId;
-    if (client == null || sessionId == null || state.busy) return null;
+    if (client == null || sessionId == null || state.busy) {
+      return null;
+    }
     state = state.copyWith(busy: true, clearError: true);
     try {
       await RouterManagementDataSource(client).updateNetworkInterface(
@@ -746,7 +780,9 @@ class RouterController extends Notifier<RouterState> {
     required List<String> ntpServers,
   }) async {
     final client = _activeClient; final sessionId = _activeSessionId;
-    if (client == null || sessionId == null || state.busy) return null;
+    if (client == null || sessionId == null || state.busy) {
+      return null;
+    }
     state = state.copyWith(busy: true, clearError: true);
     try {
       await RouterManagementDataSource(client).updateSystemSettings(
@@ -772,7 +808,9 @@ class RouterController extends Notifier<RouterState> {
   Future<String?> setSqmEnabled(UciSection section, bool enabled) async {
     final client = _activeClient;
     final sessionId = _activeSessionId;
-    if (client == null || sessionId == null || state.busy) return null;
+    if (client == null || sessionId == null || state.busy) {
+      return null;
+    }
     state = state.copyWith(busy: true, clearError: true);
     try {
       await RouterManagementDataSource(client).saveSection(
@@ -807,11 +845,15 @@ class RouterController extends Notifier<RouterState> {
   Future<void> refreshTraffic() async {
     final client = _activeClient;
     final sessionId = _activeSessionId;
-    if (client == null || sessionId == null || state.busy || _trafficRefreshing) return;
+    if (client == null || sessionId == null || state.busy || _trafficRefreshing) {
+      return;
+    }
     _trafficRefreshing = true;
     try {
       final next = await RouterManagementDataSource(client).loadTraffic(sessionId);
-      if (!ref.mounted) return;
+      if (!ref.mounted) {
+        return;
+      }
       final previous = {for (final item in state.traffic) item.name: item};
       final rates = <String, TrafficHistoryPoint>{};
       final history = <String, List<TrafficHistoryPoint>>{
@@ -852,7 +894,9 @@ class RouterController extends Notifier<RouterState> {
   Future<Uint8List?> exportConfigurationBackup() async {
     final client = _activeClient;
     final sessionId = _activeSessionId;
-    if (client == null || sessionId == null || state.busy) return null;
+    if (client == null || sessionId == null || state.busy) {
+      return null;
+    }
     state = state.copyWith(busy: true, clearError: true);
     try {
       final bytes = await RouterSystemTransferDataSource(client).createBackup(sessionId);
@@ -873,7 +917,9 @@ class RouterController extends Notifier<RouterState> {
   Future<String?> validateConfigurationRestore(Stream<Uint8List> bytes) async {
     final client = _activeClient;
     final sessionId = _activeSessionId;
-    if (client == null || sessionId == null || state.busy) return null;
+    if (client == null || sessionId == null || state.busy) {
+      return null;
+    }
     state = state.copyWith(busy: true, clearError: true);
     try {
       final listing = await RouterSystemTransferDataSource(client)
@@ -895,7 +941,9 @@ class RouterController extends Notifier<RouterState> {
   Future<String?> applyConfigurationRestore() async {
     final client = _activeClient;
     final sessionId = _activeSessionId;
-    if (client == null || sessionId == null || state.busy) return null;
+    if (client == null || sessionId == null || state.busy) {
+      return null;
+    }
     state = state.copyWith(busy: true, clearError: true);
     try {
       await RouterSystemTransferDataSource(client).restoreBackup(sessionId);
@@ -919,7 +967,9 @@ class RouterController extends Notifier<RouterState> {
   Future<String?> validateFirmwareImage(Stream<Uint8List> bytes) async {
     final client = _activeClient;
     final sessionId = _activeSessionId;
-    if (client == null || sessionId == null || state.busy) return null;
+    if (client == null || sessionId == null || state.busy) {
+      return null;
+    }
     state = state.copyWith(busy: true, clearError: true);
     try {
       final message = await RouterSystemTransferDataSource(client)
@@ -941,7 +991,9 @@ class RouterController extends Notifier<RouterState> {
   Future<String?> startFirmwareUpgrade({required bool keepSettings}) async {
     final client = _activeClient;
     final sessionId = _activeSessionId;
-    if (client == null || sessionId == null || state.busy) return null;
+    if (client == null || sessionId == null || state.busy) {
+      return null;
+    }
     state = state.copyWith(busy: true, clearError: true);
     try {
       await RouterSystemTransferDataSource(client).startFirmwareUpgrade(
