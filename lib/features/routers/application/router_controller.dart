@@ -127,6 +127,7 @@ class RouterController extends Notifier<RouterState> {
   Future<void> connect(RouterProfile profile) async {
     await _releaseActiveSession();
     UbusClient? connectingClient;
+    String? connectingSessionId;
     state = state.copyWith(
       busy: true,
       clearError: true,
@@ -141,9 +142,15 @@ class RouterController extends Notifier<RouterState> {
         username: profile.username,
         password: profile.password,
       );
+      connectingSessionId = session.id;
       final overview = await RouterOverviewDataSource(client).load(session.id);
       final wireless = await _readWireless(client, session.id);
       if (!ref.mounted) {
+        try {
+          await UbusAuthDataSource(client).logout(session.id);
+        } catch (_) {
+          // Best-effort cleanup if the controller was disposed mid-connect.
+        }
         await client.close();
         return;
       }
@@ -158,7 +165,17 @@ class RouterController extends Notifier<RouterState> {
         clearError: true,
       );
     } catch (error) {
-      if (connectingClient != null) await connectingClient.close();
+      if (connectingClient != null) {
+        if (connectingSessionId != null) {
+          try {
+            await UbusAuthDataSource(connectingClient)
+                .logout(connectingSessionId);
+          } catch (_) {
+            // The login may have failed before a valid session was issued.
+          }
+        }
+        await connectingClient.close();
+      }
       if (!ref.mounted) return;
       _activeClient = null;
       _activeSessionId = null;
