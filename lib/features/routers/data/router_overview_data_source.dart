@@ -157,50 +157,19 @@ class RouterOverviewDataSource {
         .where((address) => address.isNotEmpty));
   }
 
-  Future<void> renewDhcp({required String sessionId, required String interfaceName}) async {
+  Future<void> renewDhcp({
+    required String sessionId,
+    required String interfaceName,
+  }) async {
     final name = interfaceName.trim();
-    if (!RegExp(r'^[a-zA-Z0-9_]+
-        hostname: _string(value['hostname']),
-        ipAddress: _string(value['ipaddr']),
-        macAddress: _string(value['macaddr']),
-        expiresIn: _integer(value['expires']),
-      );
-
-  List<double> _loadAverage(dynamic value) {
-    if (value is! List) return const [];
-    return value.whereType<num>().map((item) => item / 65536).toList();
-  }
-
-  int _nestedInteger(Map<String, dynamic> source, String group, String key) {
-    final value = source[group];
-    if (value is! Map) return 0;
-    return _integer(value[key]) ?? 0;
-  }
-
-  String _releaseString(dynamic value) {
-    if (value is Map) {
-      final distribution = _string(value['distribution']);
-      final version = _string(value['version']);
-      final revision = _string(value['revision']);
-      return [distribution, version, revision]
-          .where((part) => part.isNotEmpty)
-          .join(' ');
-    }
-    return _string(value);
-  }
-
-  String _string(dynamic value) =>
-      value == null ? '' : value.toString();
-
-  int? _integer(dynamic value) {
-    if (value is int) return value;
-    return value == null ? null : int.tryParse(value.toString());
-  }
-}
-).hasMatch(name)) {
+    if (!RegExp(r'^[a-zA-Z0-9_]+$').hasMatch(name)) {
       throw ArgumentError('Invalid network interface name');
     }
-    await _rpc.call(sessionId: sessionId, object: 'network.interface.$name', method: 'renew');
+    await _rpc.call(
+      sessionId: sessionId,
+      object: 'network.interface.$name',
+      method: 'renew',
+    );
   }
 
   RouterClient _mapClient(Map value) => RouterClient(
