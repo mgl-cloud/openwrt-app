@@ -272,7 +272,7 @@ class RouterController extends Notifier<RouterState> {
       );
       if (!ref.mounted) return null;
       state = state.copyWith(busy: false);
-      return 'Interface ' + networkInterface.name + (enabled ? ' enabled' : ' disabled');
+      return 'Interface ${networkInterface.name} ${enabled ? "enabled" : "disabled"}';
     } catch (error) {
       if (!ref.mounted) return null;
       state = state.copyWith(

@@ -179,9 +179,8 @@ class _RouterConnectionScreenState
       builder: (dialogContext) => AlertDialog(
         title: Text(enabling ? 'Enable interface?' : 'Disable interface?'),
         content: Text(
-          'Change ' + networkInterface.name + ' to ' +
-          (enabling ? 'up' : 'down') +
-          '? Disabling a LAN or management interface can disconnect this app '
+          'Change ${networkInterface.name} to ${enabling ? "up" : "down"}? '
+          'Disabling a LAN or management interface can disconnect this app '
           'and make the router temporarily unreachable.',
         ),
         actions: [
@@ -374,7 +373,7 @@ class _RouterConnectionScreenState
                 onToggleRadio: (radio) =>
                     _setWirelessEnabled(radio, !radio.enabled),
                 onRenewDhcp: _renewDhcpLease,
-                onToggleInterface: _confirmInterfaceToggle,                onRenewDhcp: _renewDhcpLease,
+                onToggleInterface: _confirmInterfaceToggle,
               ),
               RouterDevicesScreen(
                 overview: overview,
