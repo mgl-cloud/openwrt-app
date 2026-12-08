@@ -39,6 +39,11 @@ class RouterOverview {
     required this.localTime,
     required this.interfaces,
     required this.clients,
+    this.loadAverage = const [],
+    this.memoryTotal = 0,
+    this.memoryFree = 0,
+    this.swapTotal = 0,
+    this.swapFree = 0,
   });
 
   final String model;
@@ -50,6 +55,14 @@ class RouterOverview {
   final int? localTime;
   final List<RouterInterface> interfaces;
   final List<RouterClient> clients;
+  final List<double> loadAverage;
+  final int memoryTotal;
+  final int memoryFree;
+  final int swapTotal;
+  final int swapFree;
+
+  int get memoryUsed => (memoryTotal - memoryFree).clamp(0, memoryTotal);
+  int get swapUsed => (swapTotal - swapFree).clamp(0, swapTotal);
 }
 
 /// Maps version-dependent ubus payloads into stable application models.
@@ -91,6 +104,11 @@ class RouterOverviewDataSource {
       localTime: _integer(system['localtime']),
       interfaces: List.unmodifiable(interfaces),
       clients: List.unmodifiable(clients),
+      loadAverage: _loadAverage(system['load']),
+      memoryTotal: _nestedInteger(system, 'memory', 'total'),
+      memoryFree: _nestedInteger(system, 'memory', 'free'),
+      swapTotal: _nestedInteger(system, 'swap', 'total'),
+      swapFree: _nestedInteger(system, 'swap', 'free'),
     );
   }
 
@@ -131,6 +149,17 @@ class RouterOverviewDataSource {
         macAddress: _string(value['macaddr']),
         expiresIn: _integer(value['expires']),
       );
+
+  List<double> _loadAverage(dynamic value) {
+    if (value is! List) return const [];
+    return value.whereType<num>().map((item) => item / 65536).toList();
+  }
+
+  int _nestedInteger(Map<String, dynamic> source, String group, String key) {
+    final value = source[group];
+    if (value is! Map) return 0;
+    return _integer(value[key]) ?? 0;
+  }
 
   String _releaseString(dynamic value) {
     if (value is Map) {

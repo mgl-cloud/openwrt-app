@@ -11,6 +11,11 @@ void main() {
 
       expect(overview.model, 'Test Router');
       expect(overview.hostname, 'openwrt');
+      expect(overview.loadAverage, [1.0, 0.5, 0.25]);
+      expect(overview.memoryTotal, 1024 * 1024 * 128);
+      expect(overview.memoryUsed, 1024 * 1024 * 48);
+      expect(overview.swapTotal, 1024 * 1024 * 64);
+      expect(overview.swapUsed, 1024 * 1024 * 16);
       expect(overview.interfaces, hasLength(1));
       expect(overview.interfaces.single.name, 'lan');
       expect(overview.interfaces.single.ipv4Address, '192.168.1.1');
@@ -42,7 +47,14 @@ class _FakeRpcClient implements RouterRpcClient {
       };
     }
     if (object == 'system' && method == 'info') {
-      return {'hostname': 'openwrt', 'uptime': 1200, 'localtime': 1700000000};
+      return {
+        'hostname': 'openwrt',
+        'uptime': 1200,
+        'localtime': 1700000000,
+        'load': [65536, 32768, 16384],
+        'memory': {'total': 134217728, 'free': 83886080},
+        'swap': {'total': 67108864, 'free': 50331648},
+      };
     }
     if (object == 'network.interface' && method == 'dump') {
       return {

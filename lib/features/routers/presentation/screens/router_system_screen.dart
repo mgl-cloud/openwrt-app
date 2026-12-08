@@ -74,6 +74,12 @@ class RouterSystemScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 20),
+        const WrtSectionHeader(
+          title: 'Resource usage',
+          subtitle: 'Live memory, swap and system load reported by OpenWrt',
+        ),
+        _ResourceUsageCard(overview: overview),
+        const SizedBox(height: 20),
         const WrtSectionHeader(title: 'App preferences'),
         WrtCard(
           padding: EdgeInsets.zero,
@@ -112,5 +118,108 @@ class RouterSystemScreen extends StatelessWidget {
       title: Text(title),
       subtitle: WrtMonoText(value.isEmpty ? '—' : value),
     );
+  }
+}
+
+
+class _ResourceUsageCard extends StatelessWidget {
+  const _ResourceUsageCard({required this.overview});
+
+  final RouterOverview overview;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final memoryKnown = overview.memoryTotal > 0;
+    final swapKnown = overview.swapTotal > 0;
+    final memoryRatio = memoryKnown
+        ? overview.memoryUsed / overview.memoryTotal
+        : 0.0;
+    final swapRatio = swapKnown ? overview.swapUsed / overview.swapTotal : 0.0;
+    return WrtCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.memory_outlined),
+              const SizedBox(width: 9),
+              const Expanded(
+                child: Text('Memory', style: TextStyle(fontWeight: FontWeight.w700)),
+              ),
+              Text(
+                memoryKnown
+                    ? '${_formatBytes(overview.memoryUsed)} / ${_formatBytes(overview.memoryTotal)}'
+                    : 'Unavailable',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
+          const SizedBox(height: 9),
+          LinearProgressIndicator(
+            value: memoryKnown ? memoryRatio.clamp(0.0, 1.0) : null,
+            minHeight: 7,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              const Icon(Icons.swap_vert),
+              const SizedBox(width: 9),
+              const Expanded(
+                child: Text('Swap', style: TextStyle(fontWeight: FontWeight.w700)),
+              ),
+              Text(
+                swapKnown
+                    ? '${_formatBytes(overview.swapUsed)} / ${_formatBytes(overview.swapTotal)}'
+                    : 'Not configured',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
+          const SizedBox(height: 9),
+          LinearProgressIndicator(
+            value: swapKnown ? swapRatio.clamp(0.0, 1.0) : 0,
+            minHeight: 7,
+            color: colors.tertiary,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              const Icon(Icons.speed_outlined),
+              const SizedBox(width: 9),
+              const Text('Load average', style: TextStyle(fontWeight: FontWeight.w700)),
+              const Spacer(),
+              Text(
+                overview.loadAverage.isEmpty
+                    ? 'Unavailable'
+                    : overview.loadAverage
+                        .map((value) => value.toStringAsFixed(2))
+                        .join('  ·  '),
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+          if (overview.loadAverage.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(left: 32, top: 4),
+              child: Text(
+                '1 min  ·  5 min  ·  15 min',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  String _formatBytes(int bytes) {
+    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(0)} KB';
+    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
   }
 }
