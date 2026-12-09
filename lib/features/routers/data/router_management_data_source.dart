@@ -260,32 +260,237 @@ class RouterManagementDataSource {
             server.contains(RegExp(r'[\s;\x00-\x1F]')))) {
       throw ArgumentError('Enter at least one valid NTP server');
     }
-    await saveSection(
+    final normalizedServers = ntpServers.map((server) => server.trim()).toList();
+    if (normalizedServers.any((server) =>
+        !RegExp(r'^[a-zA-Z0-9._:-]{1,253}
+  }
+
+  Future<List<InterfaceTraffic>> loadTraffic(String sessionId) async {
+    final dump = await _rpc.call(
       sessionId: sessionId,
-      config: 'system',
-      section: section,
-      values: {
-        'hostname': host,
-        'timezone': timezone.trim(),
-        'zonename': zonename.trim(),
-      },
+      object: 'network.interface',
+      method: 'dump',
     );
-    final ntp = await loadSections(sessionId, 'system', types: {'timeserver'});
-    if (ntp.isNotEmpty) {
-      await saveSection(
-        sessionId: sessionId,
-        config: 'system',
-        section: ntp.first.name,
-        values: {'server': ntpServers},
-      );
-    } else {
-      await addSection(
-        sessionId: sessionId,
-        config: 'system',
-        type: 'timeserver',
-        values: {'server': ntpServers},
+    final interfaces = dump['interface'];
+    if (interfaces is! List) return const [];
+    final result = <InterfaceTraffic>[];
+    for (final value in interfaces.whereType<Map>()) {
+      final name = _string(value['interface']);
+      if (name.isEmpty) continue;
+      final statistics = value['statistics'] is Map
+          ? value['statistics'] as Map
+          : const {};
+      result.add(InterfaceTraffic(
+        name: name,
+        rxBytes: _integer(statistics['rx_bytes']),
+        txBytes: _integer(statistics['tx_bytes']),
+        rxPackets: _integer(statistics['rx_packets']),
+        txPackets: _integer(statistics['tx_packets']),
+        sampledAt: DateTime.now(),
+      ));
+    }
+    return List.unmodifiable(result);
+  }
+
+  Future<void> _reloadConfig(String sessionId) async {
+    await _rpc.call(
+      sessionId: sessionId,
+      object: 'uci',
+      method: 'reload_config',
+    );
+  }
+
+  void _validateFirewallValues(String type, Map<String, dynamic> values) {
+    if (type != 'rule' && type != 'redirect') {
+      throw ArgumentError('Only firewall rules and port forwards are supported');
+    }
+    final allowed = type == 'rule'
+        ? {'name', 'src', 'dest', 'proto', 'target', 'dest_port'}
+        : {
+            'name',
+            'src',
+            'dest',
+            'proto',
+            'target',
+            'src_dport',
+            'dest_ip',
+            'dest_port',
+          };
+    if (values.keys.any((key) => !allowed.contains(key))) {
+      throw ArgumentError('Unsupported firewall option');
+    }
+    final name = values['name']?.toString() ?? '';
+    if (name.isNotEmpty &&
+        (name.length > 64 ||
+            name.contains(RegExp(r'[\x00-\x1F\x7F]')))) {
+      throw ArgumentError(
+        'Firewall entry name must be printable and at most 64 characters',
       );
     }
+    for (final key in ['src', 'dest']) {
+      final zone = values[key]?.toString() ?? '';
+      if (zone.isNotEmpty &&
+          !RegExp(r'^[a-zA-Z0-9_*.-]{1,32}$').hasMatch(zone)) {
+        throw ArgumentError('Invalid firewall zone');
+      }
+    }
+    const protocols = {
+      'tcp',
+      'udp',
+      'tcp udp',
+      'all',
+      'icmp',
+      'esp',
+      'ah',
+      'udplite',
+      'sctp',
+    };
+    final protocol = values['proto']?.toString() ?? 'tcp';
+    if (!protocols.contains(protocol)) {
+      throw ArgumentError('Unsupported firewall protocol');
+    }
+    final target = values['target']?.toString() ??
+        (type == 'redirect' ? 'DNAT' : 'ACCEPT');
+    final targets = type == 'redirect'
+        ? {'DNAT'}
+        : {'ACCEPT', 'REJECT', 'DROP'};
+    if (!targets.contains(target)) {
+      throw ArgumentError('Unsupported firewall target');
+    }
+    final portKeys =
+        type == 'redirect' ? ['src_dport', 'dest_port'] : ['dest_port'];
+    for (final key in portKeys) {
+      final value = values[key]?.toString() ?? '';
+      if (value.isNotEmpty && !_validPort(value)) {
+        throw ArgumentError('Invalid port or port range');
+      }
+    }
+    if (type == 'redirect') {
+      final address = values['dest_ip']?.toString() ?? '';
+      if (!_isIpv4(address)) {
+        throw ArgumentError(
+          'Port forwarding requires a valid internal IPv4 address',
+        );
+      }
+      if ((values['src_dport']?.toString() ?? '').isEmpty ||
+          (values['dest_port']?.toString() ?? '').isEmpty) {
+        throw ArgumentError('External and internal ports are required');
+      }
+    }
+  }
+
+  bool _validPort(String value) {
+    final parts = value.split('-');
+    if (parts.length > 2) return false;
+    final numbers = parts.map(int.tryParse).toList();
+    if (numbers.any(
+      (number) => number == null || number < 1 || number > 65535,
+    )) {
+      return false;
+    }
+    return numbers.length == 1 || numbers[0]! <= numbers[1]!;
+  }
+
+  Future<void> _commit(String sessionId, String config) async {
+    await _rpc.call(
+      sessionId: sessionId,
+      object: 'uci',
+      method: 'commit',
+      arguments: {'config': config},
+    );
+  }
+
+  void _validatePackage(String value) {
+    if (!RegExp(r'^[a-zA-Z0-9_]+$').hasMatch(value)) {
+      throw ArgumentError('Invalid UCI package name');
+    }
+  }
+
+  void _validateSection(String value) {
+    if (!RegExp(r'^[a-zA-Z0-9_]+$').hasMatch(value)) {
+      throw ArgumentError('Invalid UCI section name');
+    }
+  }
+
+  bool _isIpv4(String value) {
+    final parts = value.split('.');
+    if (parts.length != 4) return false;
+    return parts.every((part) {
+      final number = int.tryParse(part);
+      return number != null &&
+          number >= 0 &&
+          number <= 255 &&
+          (part.length == 1 || !part.startsWith('0'));
+    });
+  }
+
+  bool _isIpAddress(String value) =>
+      _isIpv4(value) ||
+      (value.contains(':') &&
+          RegExp(r'^[0-9a-fA-F:]+$').hasMatch(value));
+
+  String _string(dynamic value) => value == null ? '' : value.toString();
+
+  int _integer(dynamic value) {
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    return int.tryParse(value?.toString() ?? '') ?? 0;
+  }
+}
+).hasMatch(server))) {
+      throw ArgumentError('NTP servers must be valid hostnames or IP addresses');
+    }
+
+    // Stage both system and NTP changes before committing. This avoids
+    // applying hostname/timezone changes while leaving stale NTP settings.
+    final ntp = await loadSections(sessionId, 'system', types: {'timeserver'});
+    await _rpc.call(
+      sessionId: sessionId,
+      object: 'uci',
+      method: 'set',
+      arguments: {
+        'config': 'system',
+        'section': section,
+        'values': {
+          'hostname': host,
+          'timezone': timezone.trim(),
+          'zonename': zonename.trim(),
+        },
+      },
+    );
+    if (ntp.isNotEmpty) {
+      await _rpc.call(
+        sessionId: sessionId,
+        object: 'uci',
+        method: 'set',
+        arguments: {
+          'config': 'system',
+          'section': ntp.first.name,
+          'values': {'server': normalizedServers},
+        },
+      );
+    } else {
+      final created = await _rpc.call(
+        sessionId: sessionId,
+        object: 'uci',
+        method: 'add',
+        arguments: {'config': 'system', 'type': 'timeserver'},
+      );
+      final ntpSection = _string(created['section']);
+      _validateSection(ntpSection);
+      await _rpc.call(
+        sessionId: sessionId,
+        object: 'uci',
+        method: 'set',
+        arguments: {
+          'config': 'system',
+          'section': ntpSection,
+          'values': {'server': normalizedServers},
+        },
+      );
+    }
+    await _commit(sessionId, 'system');
+    await _reloadConfig(sessionId);
   }
 
   Future<List<InterfaceTraffic>> loadTraffic(String sessionId) async {

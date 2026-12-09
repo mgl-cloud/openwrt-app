@@ -110,6 +110,70 @@ void main() {
       expect(rpc.calls.map((call) => call.method), ['set', 'commit', 'reload_config']);
     });
 
+    test('updates hostname, timezone and existing NTP servers in one commit', () async {
+      final rpc = _Rpc((method, args) {
+        if (method == 'get') {
+          return {
+            'values': {
+              'ntp': {'.type': 'timeserver', 'server': ['0.openwrt.pool.ntp.org']},
+            },
+          };
+        }
+        return const {};
+      });
+      await RouterManagementDataSource(rpc).updateSystemSettings(
+        sessionId: 'sid',
+        section: 'cfg01',
+        hostname: 'home-router',
+        timezone: 'JST-9',
+        zonename: 'Asia/Tokyo',
+        ntpServers: ['ntp1.example.net', '1.1.1.1'],
+      );
+
+      expect(rpc.calls.map((call) => call.method),
+        ['get', 'set', 'set', 'commit', 'reload_config']);
+      expect(rpc.calls[1].args['values'], {
+        'hostname': 'home-router',
+        'timezone': 'JST-9',
+        'zonename': 'Asia/Tokyo',
+      });
+      expect(rpc.calls[2].args['values'], {
+        'server': ['ntp1.example.net', '1.1.1.1'],
+      });
+    });
+
+    test('creates NTP section and rejects unsafe server values', () async {
+      final rpc = _Rpc((method, args) {
+        if (method == 'get') return {'values': <String, dynamic>{}};
+        if (method == 'add') return {'section': 'cfg_ntp'};
+        return const {};
+      });
+      await RouterManagementDataSource(rpc).updateSystemSettings(
+        sessionId: 'sid',
+        section: 'cfg01',
+        hostname: 'home-router',
+        timezone: 'UTC0',
+        zonename: 'Etc/UTC',
+        ntpServers: ['time.example.net'],
+      );
+      expect(rpc.calls.map((call) => call.method),
+        ['get', 'set', 'add', 'set', 'commit', 'reload_config']);
+
+      final invalidRpc = _Rpc((method, args) => const {});
+      await expectLater(
+        RouterManagementDataSource(invalidRpc).updateSystemSettings(
+          sessionId: 'sid',
+          section: 'cfg01',
+          hostname: 'home-router',
+          timezone: 'UTC0',
+          zonename: 'Etc/UTC',
+          ntpServers: ['bad server; reboot'],
+        ),
+        throwsArgumentError,
+      );
+      expect(invalidRpc.calls, isEmpty);
+    });
+
     test('reads per-interface byte counters', () async {
       final rpc = _Rpc((method, args) => {
         'interface': [
