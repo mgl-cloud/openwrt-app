@@ -257,7 +257,7 @@ class RouterManagementDataSource {
     if (ntpServers.isEmpty ||
         ntpServers.any((server) =>
             server.trim().isEmpty ||
-            server.contains(RegExp(r'[\\s;\\x00-\\x1F]')))) {
+            server.contains(RegExp(r'[\s;\x00-\x1F]')))) {
       throw ArgumentError('Enter at least one valid NTP server');
     }
     final normalizedServers =
