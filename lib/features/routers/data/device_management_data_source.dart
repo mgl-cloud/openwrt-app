@@ -100,6 +100,7 @@ class DeviceManagementDataSource {
     final mac = macAddress.trim().toUpperCase();
     final ip = ipAddress.trim();
     _validate(normalizedName, mac, ip);
+    await _ensureUnique(sessionId, mac, ip, excludingSection: section);
     await _rpc.call(
       sessionId: sessionId,
       object: 'uci',

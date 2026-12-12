@@ -90,6 +90,41 @@ void main() {
       ), throwsArgumentError);
     });
 
+
+    test('rejects updates that collide with another reservation', () async {
+      final rpc = _Rpc()..getResult = {'values': {
+        'cfg001': {'.type': 'host', 'name': 'NAS', 'mac': 'AA:BB:CC:DD:EE:FF', 'ip': '192.168.1.20'},
+        'cfg002': {'.type': 'host', 'name': 'Printer', 'mac': 'AA:BB:CC:DD:EE:01', 'ip': '192.168.1.21'},
+      }};
+      await expectLater(DeviceManagementDataSource(rpc).update(
+        sessionId: 'sid',
+        lease: const StaticDhcpLease(section: 'cfg001', name: 'NAS',
+          macAddress: 'AA:BB:CC:DD:EE:FF', ipAddress: '192.168.1.20'),
+        name: 'NAS renamed',
+        macAddress: 'AA:BB:CC:DD:EE:01',
+        ipAddress: '192.168.1.22',
+      ), throwsArgumentError);
+      expect(rpc.calls.map((call) => call['method']), ['get']);
+    });
+
+    test('allows an update to retain its own MAC and IP reservation', () async {
+      final rpc = _Rpc()..getResult = {'values': {
+        'cfg001': {'.type': 'host', 'name': 'NAS', 'mac': 'AA:BB:CC:DD:EE:FF', 'ip': '192.168.1.20'},
+        'cfg002': {'.type': 'host', 'name': 'Printer', 'mac': 'AA:BB:CC:DD:EE:01', 'ip': '192.168.1.21'},
+      }};
+      await DeviceManagementDataSource(rpc).update(
+        sessionId: 'sid',
+        lease: const StaticDhcpLease(section: 'cfg001', name: 'NAS',
+          macAddress: 'AA:BB:CC:DD:EE:FF', ipAddress: '192.168.1.20'),
+        name: 'NAS renamed',
+        macAddress: 'aa:bb:cc:dd:ee:ff',
+        ipAddress: '192.168.1.20',
+      );
+      expect(rpc.calls.map((call) => call['method']), [
+        'get', 'set', 'commit', 'reload_config',
+      ]);
+    });
+
     test('rejects unsafe section names before deleting', () async {
       final rpc = _Rpc();
       await expectLater(
