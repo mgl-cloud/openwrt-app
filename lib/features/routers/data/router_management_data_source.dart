@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import '../../../core/network/router_rpc_client.dart';
 
 class UciSection {
@@ -191,7 +193,7 @@ class RouterManagementDataSource {
       if (ipAddress == null || !_isIpv4(ipAddress)) {
         throw ArgumentError('Enter a valid IPv4 address');
       }
-      if (netmask == null || !_isIpv4(netmask)) {
+      if (netmask == null || !_isValidIpv4Netmask(netmask)) {
         throw ArgumentError('Enter a valid IPv4 netmask');
       }
       if (gateway != null && gateway.isNotEmpty && !_isIpv4(gateway)) {
@@ -477,10 +479,20 @@ class RouterManagementDataSource {
     });
   }
 
-  bool _isIpAddress(String value) =>
-      _isIpv4(value) ||
-      (value.contains(':') &&
-          RegExp(r'^[0-9a-fA-F:]+$').hasMatch(value));
+  bool _isValidIpv4Netmask(String value) {
+    if (!_isIpv4(value)) return false;
+    final octets = value.split('.').map(int.parse).toList();
+    final bits = octets
+        .map((octet) => octet.toRadixString(2).padLeft(8, '0'))
+        .join();
+    final firstZero = bits.indexOf('0');
+    return firstZero == -1 || !bits.substring(firstZero).contains('1');
+  }
+
+  bool _isIpAddress(String value) {
+    final address = InternetAddress.tryParse(value);
+    return address != null;
+  }
 
   String _string(dynamic value) => value == null ? '' : value.toString();
 

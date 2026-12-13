@@ -50,6 +50,37 @@ void main() {
       expect(rpc.calls, isEmpty);
     });
 
+    test('rejects non-contiguous IPv4 netmasks before making an RPC call', () async {
+      final rpc = _Rpc((method, args) => const {});
+      await expectLater(
+        RouterManagementDataSource(rpc).updateNetworkInterface(
+          sessionId: 'sid',
+          section: 'lan',
+          protocol: 'static',
+          ipAddress: '192.168.1.1',
+          netmask: '255.0.255.0',
+        ),
+        throwsArgumentError,
+      );
+      expect(rpc.calls, isEmpty);
+    });
+
+    test('rejects malformed IPv6 DNS addresses before making an RPC call', () async {
+      final rpc = _Rpc((method, args) => const {});
+      await expectLater(
+        RouterManagementDataSource(rpc).updateNetworkInterface(
+          sessionId: 'sid',
+          section: 'lan',
+          protocol: 'static',
+          ipAddress: '192.168.1.1',
+          netmask: '255.255.255.0',
+          dns: ['::::'],
+        ),
+        throwsArgumentError,
+      );
+      expect(rpc.calls, isEmpty);
+    });
+
     test('rejects invalid firewall ports before making an RPC call', () async {
       final rpc = _Rpc((method, args) => const {});
       await expectLater(
