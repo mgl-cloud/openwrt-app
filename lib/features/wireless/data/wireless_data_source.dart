@@ -94,16 +94,9 @@ class WirelessDataSource {
     required String section,
     required String ssid,
   }) async {
-    final normalized = ssid.trim();
-    if (section.trim().isEmpty) {
-      throw ArgumentError('Wireless configuration section is missing');
-    }
-    if (normalized.isEmpty || utf8.encode(normalized).length > 32) {
-      throw ArgumentError('SSID must contain 1 to 32 UTF-8 bytes');
-    }
-    if (normalized.contains(RegExp(r'[\x00-\x1F\x7F]'))) {
-      throw ArgumentError('SSID cannot contain control characters');
-    }
+    _validateSection(section);
+    _validateSsid(ssid);
+    final normalized = ssid;
     await _rpc.call(
       sessionId: sessionId,
       object: 'uci',
@@ -134,9 +127,7 @@ class WirelessDataSource {
     required String password,
   }) async {
     const supportedEncryption = {'none', 'psk2', 'sae', 'sae-mixed'};
-    if (section.trim().isEmpty) {
-      throw ArgumentError('Wireless configuration section is missing');
-    }
+    _validateSection(section);
     if (!supportedEncryption.contains(encryption)) {
       throw ArgumentError('Unsupported Wi-Fi encryption mode');
     }
@@ -267,25 +258,7 @@ class WirelessDataSource {
   }
 
   void _validateSection(String section) {
-    if (!RegExp(r'^[A-Za-z0-9_]+
-    final config = value['config'] is Map ? value['config'] as Map : const {};
-    final status = value['status'] is Map ? value['status'] as Map : const {};
-    return WirelessInterface(
-      name: _string(value['ifname']).isNotEmpty
-          ? _string(value['ifname'])
-          : _string(value['section']),
-      section: _string(value['section']),
-      ssid: _string(config['ssid']),
-      mode: _string(config['mode']),
-      encryption: _string(config['encryption']),
-      network: _string(config['network']),
-      up: status['up'] == true,
-    );
-  }
-
-  String _string(dynamic value) => value == null ? '' : value.toString();
-}
-).hasMatch(section)) {
+    if (!RegExp(r'^[A-Za-z0-9_]+$').hasMatch(section)) {
       throw ArgumentError('Invalid wireless configuration section');
     }
   }
