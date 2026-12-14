@@ -51,6 +51,14 @@ void main() {
       ]);
     });
 
+    test('preserves significant leading and trailing SSID spaces', () async {
+      final rpc = _FakeRpc();
+      await WirelessDataSource(rpc).setSsid(
+        sessionId: 'session', section: 'default_radio0', ssid: ' Home WiFi ',
+      );
+      expect(rpc.calls.first['arguments']['values']['ssid'], ' Home WiFi ');
+    });
+
     test('rejects invalid SSIDs before making RPC calls', () async {
       final rpc = _FakeRpc();
       expect(
@@ -118,6 +126,15 @@ void main() {
       });
       expect(rpc.calls[1]['arguments']['values'], {'encryption': 'none'});
       expect(rpc.calls.last['method'], 'reload');
+    });
+
+    test('rejects unsafe wireless section names before RPC', () async {
+      final rpc = _FakeRpc();
+      await expectLater(WirelessDataSource(rpc).setSettings(
+        sessionId: 'session', section: '../default_radio0', ssid: 'Home',
+        encryption: 'psk2', password: 'strong-passphrase',
+      ), throwsArgumentError);
+      expect(rpc.calls, isEmpty);
     });
 
     test('rejects weak or malformed Wi-Fi passwords before RPC', () async {

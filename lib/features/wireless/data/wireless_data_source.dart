@@ -207,15 +207,9 @@ class WirelessDataSource {
     required String encryption,
     required String password,
   }) async {
-    final normalizedSsid = ssid.trim();
-    if (section.trim().isEmpty) {
-      throw ArgumentError('Wireless configuration section is missing');
-    }
-    if (normalizedSsid.isEmpty ||
-        utf8.encode(normalizedSsid).length > 32 ||
-        normalizedSsid.codeUnits.any((code) => code < 32 || code == 127)) {
-      throw ArgumentError('SSID must contain 1 to 32 printable UTF-8 bytes');
-    }
+    _validateSection(section);
+    _validateSsid(ssid);
+    final normalizedSsid = ssid;
     const supportedEncryption = {'none', 'psk2', 'sae', 'sae-mixed'};
     if (!supportedEncryption.contains(encryption)) {
       throw ArgumentError('Unsupported Wi-Fi encryption mode');
@@ -270,6 +264,38 @@ class WirelessDataSource {
       object: 'network',
       method: 'reload',
     );
+  }
+
+  void _validateSection(String section) {
+    if (!RegExp(r'^[A-Za-z0-9_]+
+    final config = value['config'] is Map ? value['config'] as Map : const {};
+    final status = value['status'] is Map ? value['status'] as Map : const {};
+    return WirelessInterface(
+      name: _string(value['ifname']).isNotEmpty
+          ? _string(value['ifname'])
+          : _string(value['section']),
+      section: _string(value['section']),
+      ssid: _string(config['ssid']),
+      mode: _string(config['mode']),
+      encryption: _string(config['encryption']),
+      network: _string(config['network']),
+      up: status['up'] == true,
+    );
+  }
+
+  String _string(dynamic value) => value == null ? '' : value.toString();
+}
+).hasMatch(section)) {
+      throw ArgumentError('Invalid wireless configuration section');
+    }
+  }
+
+  void _validateSsid(String ssid) {
+    final bytes = utf8.encode(ssid);
+    if (bytes.isEmpty || bytes.length > 32 ||
+        ssid.codeUnits.any((code) => code < 32 || code == 127)) {
+      throw ArgumentError('SSID must contain 1 to 32 printable UTF-8 bytes');
+    }
   }
 
   WirelessInterface _mapInterface(Map value) {
