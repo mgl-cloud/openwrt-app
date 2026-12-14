@@ -265,7 +265,7 @@ class WirelessDataSource {
 
   void _validateSsid(String ssid) {
     final bytes = utf8.encode(ssid);
-    if (bytes.isEmpty || bytes.length > 32 ||
+    if (ssid.trim().isEmpty || bytes.length > 32 ||
         ssid.codeUnits.any((code) => code < 32 || code == 127)) {
       throw ArgumentError('SSID must contain 1 to 32 printable UTF-8 bytes');
     }
