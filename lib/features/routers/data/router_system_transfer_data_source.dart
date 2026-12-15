@@ -25,7 +25,33 @@ class RouterSystemTransferDataSource {
   ) async {
     await _upload(sessionId, _backupPath, bytes);
     final result = await _exec(sessionId, '/bin/tar', ['-tzf', _backupPath]);
-    return result['stdout']?.toString() ?? '';
+    final listing = result['stdout']?.toString() ?? '';
+    final entries = listing
+        .split(RegExp(r'\r?\n'))
+        .map((entry) => entry.trim())
+        .where((entry) => entry.isNotEmpty)
+        .toList(growable: false);
+    if (entries.isEmpty) {
+      throw StateError('Backup archive contains no files');
+    }
+    var containsConfiguration = false;
+    for (final entry in entries) {
+      final normalized = entry.startsWith('./') ? entry.substring(2) : entry;
+      final segments = normalized.split('/');
+      if (normalized.startsWith('/') ||
+          segments.any((segment) => segment == '..') ||
+          normalized.contains(String.fromCharCode(0))) {
+        throw StateError('Backup archive contains an unsafe path');
+      }
+      if (normalized == 'etc/config' ||
+          normalized.startsWith('etc/config/')) {
+        containsConfiguration = true;
+      }
+    }
+    if (!containsConfiguration) {
+      throw StateError('Backup archive does not contain OpenWrt configuration');
+    }
+    return listing;
   }
 
   Future<void> restoreBackup(String sessionId) async {

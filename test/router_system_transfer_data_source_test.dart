@@ -52,6 +52,36 @@ void main() {
       expect(rpc.calls.last.arguments['keep'], isFalse);
     });
 
+    test('rejects a backup archive without OpenWrt configuration', () async {
+      final rpc = _Rpc((object, method, args) {
+        if (object == 'file' && method == 'exec') {
+          return {'code': 0, 'stdout': 'README.txt\n'};
+        }
+        return const {};
+      });
+      await expectLater(
+        RouterSystemTransferDataSource(rpc).uploadAndValidateBackup(
+          'sid', Stream<Uint8List>.value(Uint8List.fromList([1])),
+        ),
+        throwsStateError,
+      );
+    });
+
+    test('rejects backup archives containing path traversal entries', () async {
+      final rpc = _Rpc((object, method, args) {
+        if (object == 'file' && method == 'exec') {
+          return {'code': 0, 'stdout': 'etc/config/network\n../../tmp/payload\n'};
+        }
+        return const {};
+      });
+      await expectLater(
+        RouterSystemTransferDataSource(rpc).uploadAndValidateBackup(
+          'sid', Stream<Uint8List>.value(Uint8List.fromList([1])),
+        ),
+        throwsStateError,
+      );
+    });
+
     test('validates backup archive before returning its listing', () async {
       final rpc = _Rpc((object, method, args) {
         if (object == 'file' && method == 'exec') {

@@ -16,7 +16,7 @@ The app connects directly to an OpenWrt router through its existing ubus/JSON-RP
 - WAN/LAN DHCP, static IPv4, DNS and PPPoE configuration
 - Live interface throughput sampling and five-minute history charts
 - Hostname, timezone and NTP server configuration
-- Configuration backup export and validated restore
+- Configuration backup export, archive-content/path validation and restore
 - Firmware upload, compatibility validation and sysupgrade
 - Existing WireGuard interface up/down and SQM queue enable/disable
 
