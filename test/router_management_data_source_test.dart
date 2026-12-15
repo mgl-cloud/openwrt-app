@@ -28,14 +28,21 @@ void main() {
     });
 
     test('validates static interface and saves then commits and reloads', () async {
-      final rpc = _Rpc((method, args) => const {});
+      final rpc = _Rpc((method, args) {
+        if (method == 'get') {
+          return {'values': {
+            'lan': {'.type': 'interface', 'proto': 'dhcp'},
+          }};
+        }
+        return const {};
+      });
       await RouterManagementDataSource(rpc).updateNetworkInterface(
         sessionId: 'sid', section: 'lan', protocol: 'static',
         ipAddress: '192.168.1.1', netmask: '255.255.255.0',
         gateway: '192.168.1.254', dns: ['1.1.1.1', '2606:4700:4700::1111'],
       );
       expect(rpc.calls.map((c) => c.method),
-        ['set', 'commit', 'reload_config']);
+        ['get', 'set', 'commit', 'reload_config']);
     });
 
     test('rejects malformed IP before making an RPC call', () async {
@@ -102,7 +109,20 @@ void main() {
     });
 
     test('saves PPPoE credentials and custom DNS', () async {
-      final rpc = _Rpc((method, args) => const {});
+      final rpc = _Rpc((method, args) {
+        if (method == 'get') {
+          return {'values': {
+            'wan': {
+              '.type': 'interface',
+              'proto': 'static',
+              'ipaddr': '192.0.2.2',
+              'netmask': '255.255.255.0',
+              'gateway': '192.0.2.1',
+            },
+          }};
+        }
+        return const {};
+      });
       await RouterManagementDataSource(rpc).updateNetworkInterface(
         sessionId: 'sid',
         section: 'wan',
@@ -117,7 +137,9 @@ void main() {
       expect(values['password'], 'secret');
       expect(values['peerdns'], '0');
       expect(values['dns'], ['1.1.1.1', '2606:4700:4700::1111']);
-      expect(rpc.calls.map((call) => call.method), ['set', 'commit', 'reload_config']);
+      expect(rpc.calls.map((call) => call.method), [
+        'get', 'delete', 'delete', 'delete', 'set', 'commit', 'reload_config',
+      ]);
     });
 
     test('validates existing port forward options before updating', () async {
@@ -238,3 +260,4 @@ class _Rpc implements RouterRpcClient {
     return handler(method, arguments);
   }
 }
+

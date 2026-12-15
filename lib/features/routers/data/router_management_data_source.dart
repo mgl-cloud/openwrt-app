@@ -206,7 +206,7 @@ class RouterManagementDataSource {
         'ipaddr': ipAddress,
         'netmask': netmask,
         if (gateway != null && gateway.isNotEmpty) 'gateway': gateway,
-        'dns': dns,
+        if (dns.isNotEmpty) 'dns': dns,
       });
     } else if (protocol == 'dhcp') {
       values['peerdns'] = dns.isEmpty ? '1' : '0';
@@ -230,13 +230,68 @@ class RouterManagementDataSource {
         if (dns.isNotEmpty) 'dns': dns,
       });
     }
-    await saveSection(
-      sessionId: sessionId,
-      config: 'network',
-      section: section,
-      values: values,
-      reloadNetwork: true,
+    final interfaces = await loadSections(
+      sessionId,
+      'network',
+      types: {'interface'},
     );
+    final current = interfaces.where((item) => item.name == section);
+    if (current.isEmpty) {
+      throw StateError('Network interface section does not exist');
+    }
+
+    // Protocol changes must remove options owned by the previous protocol.
+    // Otherwise UCI retains stale static addresses or PPP credentials.
+    const managedOptions = {
+      'ipaddr',
+      'netmask',
+      'gateway',
+      'dns',
+      'username',
+      'password',
+      'peerdns',
+    };
+    final existingOptions = current.first.options;
+    try {
+      for (final option in managedOptions) {
+        if (existingOptions.containsKey(option)) {
+          await _rpc.call(
+            sessionId: sessionId,
+            object: 'uci',
+            method: 'delete',
+            arguments: {
+              'config': 'network',
+              'section': section,
+              'option': option,
+            },
+          );
+        }
+      }
+      await _rpc.call(
+        sessionId: sessionId,
+        object: 'uci',
+        method: 'set',
+        arguments: {
+          'config': 'network',
+          'section': section,
+          'values': values,
+        },
+      );
+      await _commit(sessionId, 'network');
+      await _reloadConfig(sessionId);
+    } catch (_) {
+      try {
+        await _rpc.call(
+          sessionId: sessionId,
+          object: 'uci',
+          method: 'revert',
+          arguments: {'config': 'network'},
+        );
+      } catch (_) {
+        // Preserve the original failure; the router may not support revert.
+      }
+      rethrow;
+    }
   }
 
   Future<void> updateSystemSettings({
