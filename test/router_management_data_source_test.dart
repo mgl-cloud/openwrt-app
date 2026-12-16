@@ -131,7 +131,8 @@ void main() {
         pppoePassword: 'secret',
         dns: ['1.1.1.1', '2606:4700:4700::1111'],
       );
-      final values = rpc.calls.first.args['values'] as Map;
+      final setCall = rpc.calls.firstWhere((call) => call.method == 'set');
+      final values = setCall.args['values'] as Map;
       expect(values['proto'], 'pppoe');
       expect(values['username'], 'user@example');
       expect(values['password'], 'secret');
@@ -140,6 +141,11 @@ void main() {
       expect(rpc.calls.map((call) => call.method), [
         'get', 'delete', 'delete', 'delete', 'set', 'commit', 'reload_config',
       ]);
+      expect(
+        rpc.calls.where((call) => call.method == 'delete')
+            .map((call) => call.args['option']).toSet(),
+        {'ipaddr', 'netmask', 'gateway'},
+      );
     });
 
     test('validates existing port forward options before updating', () async {
