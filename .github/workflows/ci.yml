@@ -178,15 +178,15 @@ jobs:
           - platform: linux
             os: ubuntu-latest
             build_flags: ''
-            artifact_path: build/linux/x64/release/bundle/
+            package_path: openwrt-app-linux-x64.tar.gz
           - platform: windows
             os: windows-latest
             build_flags: ''
-            artifact_path: build/windows/x64/runner/Release/
+            package_path: openwrt-app-windows-x64.zip
           - platform: macos
             os: macos-latest
             build_flags: --no-codesign
-            artifact_path: build/macos/Build/Products/Release/openwrt_app.app/
+            package_path: openwrt-app-macos.zip
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -212,11 +212,23 @@ jobs:
       - name: Build desktop release
         run: flutter build ${{ matrix.platform }} --release ${{ matrix.build_flags }}
 
+      - name: Package Linux bundle
+        if: matrix.platform == 'linux'
+        run: tar -czf openwrt-app-linux-x64.tar.gz -C build/linux/x64/release/bundle .
+
+      - name: Package Windows bundle
+        if: matrix.platform == 'windows'
+        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath openwrt-app-windows-x64.zip
+
+      - name: Package macOS app bundle
+        if: matrix.platform == 'macos'
+        run: ditto -c -k --sequesterRsrc --keepParent build/macos/Build/Products/Release/openwrt_app.app openwrt-app-macos.zip
+
       - name: Upload desktop artifact
         uses: actions/upload-artifact@v7
         with:
           name: desktop-${{ matrix.platform }}
-          path: ${{ matrix.artifact_path }}
+          path: ${{ matrix.package_path }}
           if-no-files-found: error
           retention-days: 14
 
@@ -293,5 +305,6 @@ jobs:
             release-assets/android/**/*.apk
             release-assets/android/**/*.aab
             release-assets/ios/*.zip
-            release-assets/desktop/**
+            release-assets/desktop/**/*.tar.gz
+            release-assets/desktop/**/*.zip
             release-assets/luci-theme/*.ipk
