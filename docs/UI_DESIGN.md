@@ -5,7 +5,7 @@ The supplied Stitch archive is a visual reference, not a binding product specifi
 ## Design system to retain
 
 - Design name: WrtPulse
-- Seed color: Sapphire Blue `#1D4ED8`
+- Default accent: Emerald Jade `#047857` (dark-mode accent `#34D399`); Sapphire, Amber, Violet and Coral remain selectable in the app
 - Light-first surfaces with a complete dark theme
 - Material 3 component behavior
 - 4px/8px spacing rhythm; 16px page gutters
@@ -46,6 +46,12 @@ Bottom navigation:
 - System
 
 Router selection and app settings live in the app bar / settings entry. Detail screens use normal back navigation.
+
+## Shared design tokens
+
+The source of truth is design/tokens.json. scripts/generate_design_tokens.py generates the Flutter constants and LuCI CSS custom properties from the same token file. Keep color, typography, spacing and radius changes in that source rather than maintaining unrelated platform palettes.
+
+The LuCI theme uses the same accent, surface, border and radius tokens while retaining stock LuCI components and interaction patterns.
 
 ## Localization
 
