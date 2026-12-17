@@ -243,6 +243,7 @@ class RouterManagementDataSource {
     // Protocol changes must remove options owned by the previous protocol.
     // Otherwise UCI retains stale static addresses or PPP credentials.
     const managedOptions = {
+      'proto',
       'ipaddr',
       'netmask',
       'gateway',
