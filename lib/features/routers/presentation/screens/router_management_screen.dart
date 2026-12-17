@@ -88,6 +88,23 @@ class RouterManagementScreen extends ConsumerWidget {
               trailing: const Icon(Icons.edit_outlined),
               onTap: state.busy ? null : () => _editNetwork(context, ref, item))),
         const SizedBox(height: 18),
+        _header(context, 'DHCP server', Icons.dns_outlined),
+        if (state.dhcpSections.isEmpty)
+          const WrtCard(child: Text('No DHCP server sections were returned by the router.'))
+        else
+          for (final section in state.dhcpSections)
+            WrtCard(padding: EdgeInsets.zero, child: ListTile(
+              title: Text(section.options['interface']?.toString() ?? section.name),
+              subtitle: Text(
+                'Pool: ' + (section.options['start']?.toString() ?? 'default') + ' + ' +
+                (section.options['limit']?.toString() ?? 'default') + ' · Lease: ' +
+                (section.options['leasetime']?.toString() ?? 'default') + ' · ' +
+                (section.options['ignore'] == '1' ? 'Disabled' : 'Enabled'),
+              ),
+              trailing: const Icon(Icons.edit_outlined),
+              onTap: state.busy ? null : () => _editDhcpServer(context, ref, section),
+            )),
+        const SizedBox(height: 18),
         _header(context, 'Hostname, time & NTP', Icons.schedule),
         WrtCard(padding: EdgeInsets.zero, child: ListTile(
           title: Text(system?.options['hostname']?.toString() ?? 'System settings unavailable'),
@@ -372,6 +389,61 @@ class RouterManagementScreen extends ConsumerWidget {
     }
     ip.dispose(); mask.dispose(); gateway.dispose(); dns.dispose();
     pppoeUser.dispose(); pppoePassword.dispose();
+  }
+
+  Future<void> _editDhcpServer(
+    BuildContext context,
+    WidgetRef ref,
+    UciSection section,
+  ) async {
+    final start = TextEditingController(text: section.options['start']?.toString() ?? '100');
+    final limit = TextEditingController(text: section.options['limit']?.toString() ?? '150');
+    final leaseTime = TextEditingController(text: section.options['leasetime']?.toString() ?? '12h');
+    var enabled = section.options['ignore'] != '1' && section.options['ignore'] != 1;
+    final values = await showDialog<({String start, String limit, String leaseTime, bool enabled})>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: Text('DHCP server · ' + (section.options['interface']?.toString() ?? section.name)),
+          content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Enable DHCP service'),
+              value: enabled,
+              onChanged: (value) => setDialogState(() => enabled = value),
+            ),
+            _field(start, 'Pool start offset'),
+            _field(limit, 'Pool size'),
+            _field(leaseTime, 'Lease time (e.g. 12h, 1d, infinite)'),
+            const SizedBox(height: 8),
+            Text(
+              'Pool offsets are relative to the interface subnet. The router validates the final address range.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ])),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, (
+              start: start.text, limit: limit.text, leaseTime: leaseTime.text, enabled: enabled,
+            )), child: const Text('Save')),
+          ],
+        ),
+      ),
+    );
+    start.dispose();
+    limit.dispose();
+    leaseTime.dispose();
+    if (values == null || !context.mounted) return;
+    final message = await _controller(ref).saveDhcpServer(
+      section: section,
+      start: values.start,
+      limit: values.limit,
+      leaseTime: values.leaseTime,
+      enabled: values.enabled,
+    );
+    if (message != null && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    }
   }
 
   Future<void> _editSystem(BuildContext context, WidgetRef ref,
