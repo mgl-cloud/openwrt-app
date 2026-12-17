@@ -281,14 +281,15 @@ class RouterManagementDataSource {
       await _reloadConfig(sessionId);
     } catch (_) {
       try {
-        await _rpc.call(
+        await _restoreManagedOptions(
           sessionId: sessionId,
-          object: 'uci',
-          method: 'revert',
-          arguments: {'config': 'network'},
+          config: 'network',
+          section: section,
+          managedOptions: managedOptions,
+          originalOptions: existingOptions,
         );
       } catch (_) {
-        // Preserve the original failure; the router may not support revert.
+        // Keep the original apply error; rollback is best-effort.
       }
       rethrow;
     }
@@ -319,6 +320,8 @@ class RouterManagementDataSource {
     if (!sections.any((item) => item.name == section)) {
       throw StateError('DHCP server section does not exist');
     }
+    final original = sections.firstWhere((item) => item.name == section).options;
+    const managedOptions = {'start', 'limit', 'leasetime', 'ignore'};
     try {
       await _rpc.call(
         sessionId: sessionId,
@@ -339,14 +342,15 @@ class RouterManagementDataSource {
       await _reloadConfig(sessionId);
     } catch (_) {
       try {
-        await _rpc.call(
+        await _restoreManagedOptions(
           sessionId: sessionId,
-          object: 'uci',
-          method: 'revert',
-          arguments: {'config': 'dhcp'},
+          config: 'dhcp',
+          section: section,
+          managedOptions: managedOptions,
+          originalOptions: original,
         );
       } catch (_) {
-        // Preserve the original failure if the router lacks UCI revert support.
+        // Keep the original apply error; rollback is best-effort.
       }
       rethrow;
     }
@@ -458,6 +462,60 @@ class RouterManagementDataSource {
       ));
     }
     return List.unmodifiable(result);
+  }
+
+  Future<void> _restoreManagedOptions({
+    required String sessionId,
+    required String config,
+    required String section,
+    required Set<String> managedOptions,
+    required Map<String, dynamic> originalOptions,
+  }) async {
+    // First discard any staged partial transaction, then restore the exact
+    // previously persisted values even if the failed apply already committed.
+    await _rpc.call(
+      sessionId: sessionId,
+      object: 'uci',
+      method: 'revert',
+      arguments: {'config': config},
+    );
+    final persisted = await loadSections(sessionId, config);
+    final current = persisted.where((item) => item.name == section);
+    if (current.isEmpty) throw StateError('Section disappeared during rollback');
+    for (final option in managedOptions) {
+      if (current.first.options.containsKey(option) &&
+          !originalOptions.containsKey(option)) {
+        await _rpc.call(
+          sessionId: sessionId,
+          object: 'uci',
+          method: 'delete',
+          arguments: {
+            'config': config,
+            'section': section,
+            'option': option,
+          },
+        );
+      }
+    }
+    final restore = <String, dynamic>{
+      for (final option in managedOptions)
+        if (originalOptions.containsKey(option))
+          option: originalOptions[option],
+    };
+    if (restore.isNotEmpty) {
+      await _rpc.call(
+        sessionId: sessionId,
+        object: 'uci',
+        method: 'set',
+        arguments: {
+          'config': config,
+          'section': section,
+          'values': restore,
+        },
+      );
+    }
+    await _commit(sessionId, config);
+    await _reloadConfig(sessionId);
   }
 
   Future<void> _reloadConfig(String sessionId) async {

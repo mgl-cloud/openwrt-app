@@ -269,6 +269,45 @@ void main() {
       expect(invalidRpc.calls, isEmpty);
     });
 
+    test('restores committed network options when apply reload fails', () async {
+      var reloadCount = 0;
+      final rpc = _Rpc((method, args) {
+        if (method == 'get') {
+          return {'values': {
+            'lan': {
+              '.type': 'interface',
+              'proto': 'static',
+              'ipaddr': '192.168.1.1',
+              'netmask': '255.255.255.0',
+              'gateway': '192.168.1.254',
+            },
+          }};
+        }
+        if (method == 'reload_config' && reloadCount++ == 0) {
+          throw StateError('network reload failed');
+        }
+        return const {};
+      });
+      await expectLater(
+        RouterManagementDataSource(rpc).updateNetworkInterface(
+          sessionId: 'sid',
+          section: 'lan',
+          protocol: 'dhcp',
+        ),
+        throwsStateError,
+      );
+      final setCalls = rpc.calls.where((call) => call.method == 'set').toList();
+      expect(setCalls, hasLength(2));
+      expect(setCalls.last.args['values'], {
+        'proto': 'static',
+        'ipaddr': '192.168.1.1',
+        'netmask': '255.255.255.0',
+        'gateway': '192.168.1.254',
+      });
+      expect(rpc.calls.where((call) => call.method == 'commit'), hasLength(2));
+      expect(rpc.calls.where((call) => call.method == 'reload_config'), hasLength(2));
+    });
+
     test('reads per-interface byte counters', () async {
       final rpc = _Rpc((method, args) => {
         'interface': [
