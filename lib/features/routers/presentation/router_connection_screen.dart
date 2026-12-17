@@ -74,7 +74,7 @@ class _RouterConnectionScreenState
     final values = await showDialog<({String channel, String bandwidth, String country})>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text('Radio settings · ' + radio.device),
+        title: Text('Radio settings · ${radio.device}'),
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             TextField(
