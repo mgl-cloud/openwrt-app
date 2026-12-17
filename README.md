@@ -49,7 +49,7 @@ flutter create --platforms=windows,linux,macos --org com.mglcloud --project-name
 flutter run -d linux
 flutter build linux --release
 flutter build windows --release
-flutter build macos --release --no-codesign
+flutter build macos --release
 ~~~
 
 Windows builds require Visual Studio with the Desktop development with C++ workload. Linux builds require GTK 3, Clang, CMake and Ninja. macOS builds require Xcode.
