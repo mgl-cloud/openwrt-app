@@ -87,7 +87,7 @@ flutter pub get
 flutter run -d linux
 flutter build linux --release
 flutter build windows --release
-flutter build macos --release --no-codesign
+flutter build macos --release
 ~~~
 
 Windows 需要 Visual Studio 的 C++ 桌面开发工作负载；Linux 需要 GTK 3、Clang、CMake、Ninja；macOS 需要 Xcode。GitHub Actions 会分别构建三个桌面目标并保存产物。
