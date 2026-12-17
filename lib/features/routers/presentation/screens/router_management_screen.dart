@@ -96,10 +96,10 @@ class RouterManagementScreen extends ConsumerWidget {
             WrtCard(padding: EdgeInsets.zero, child: ListTile(
               title: Text(section.options['interface']?.toString() ?? section.name),
               subtitle: Text(
-                'Pool: ' + (section.options['start']?.toString() ?? 'default') + ' + ' +
-                (section.options['limit']?.toString() ?? 'default') + ' · Lease: ' +
-                (section.options['leasetime']?.toString() ?? 'default') + ' · ' +
-                (section.options['ignore'] == '1' ? 'Disabled' : 'Enabled'),
+                'Pool: ${section.options['start']?.toString() ?? 'default'} + '
+                '${section.options['limit']?.toString() ?? 'default'} · Lease: '
+                '${section.options['leasetime']?.toString() ?? 'default'} · '
+                '${section.options['ignore'] == '1' ? 'Disabled' : 'Enabled'}',
               ),
               trailing: const Icon(Icons.edit_outlined),
               onTap: state.busy ? null : () => _editDhcpServer(context, ref, section),
@@ -404,7 +404,7 @@ class RouterManagementScreen extends ConsumerWidget {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
-          title: Text('DHCP server · ' + (section.options['interface']?.toString() ?? section.name)),
+          title: Text('DHCP server · ${section.options['interface']?.toString() ?? section.name}'),
           content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
