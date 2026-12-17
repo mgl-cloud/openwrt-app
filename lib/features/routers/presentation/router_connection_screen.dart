@@ -71,7 +71,8 @@ class _RouterConnectionScreenState
     final channel = TextEditingController(text: radio.channel.isEmpty ? 'auto' : radio.channel);
     final bandwidth = TextEditingController(text: radio.bandwidth);
     final country = TextEditingController(text: radio.country);
-    final values = await showDialog<({String channel, String bandwidth, String country})>(
+    final band = TextEditingController(text: radio.band);
+    final values = await showDialog<({String channel, String bandwidth, String country, String band})>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text('Radio settings · ${radio.device}'),
@@ -91,6 +92,15 @@ class _RouterConnectionScreenState
               decoration: const InputDecoration(
                 labelText: 'Channel width / mode (htmode)',
                 helperText: 'Examples: HT20, VHT80, HE80, HE160, EHT320',
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: band,
+              textCapitalization: TextCapitalization.characters,
+              decoration: const InputDecoration(
+                labelText: 'Frequency band (optional)',
+                helperText: '2g, 5g, 6g or 60g; blank keeps the current band.',
               ),
             ),
             const SizedBox(height: 12),
@@ -116,6 +126,7 @@ class _RouterConnectionScreenState
               channel: channel.text,
               bandwidth: bandwidth.text,
               country: country.text,
+              band: band.text,
             )),
             child: const Text('Apply'),
           ),
@@ -125,12 +136,14 @@ class _RouterConnectionScreenState
     channel.dispose();
     bandwidth.dispose();
     country.dispose();
+    band.dispose();
     if (values == null || !mounted) return;
     final message = await _controller.updateWirelessRadioSettings(
       radio,
       channel: values.channel,
       bandwidth: values.bandwidth,
       country: values.country,
+      band: values.band,
     );
     if (message != null && mounted) _showMessage(message);
   }
