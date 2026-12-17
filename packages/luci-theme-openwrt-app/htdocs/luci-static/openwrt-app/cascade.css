@@ -25,6 +25,7 @@ body {
 }
 
 header {
+  background: var(--wrt-card);
   border-bottom: 1px solid var(--wrt-border);
   box-shadow: none;
 }
@@ -47,6 +48,15 @@ header .brand {
 .modal,
 .panel {
   border-radius: var(--wrt-radius-card);
+}
+
+.cbi-map,
+.cbi-section,
+.cbi-section-node,
+.cbi-page-actions,
+.panel {
+  background: var(--wrt-card);
+  color: var(--wrt-text);
 }
 
 .cbi-map,
