@@ -183,7 +183,7 @@ void main() {
       expect(rpc.calls, isEmpty);
     });
 
-    test('updates radio channel, bandwidth and country in one UCI reload', () async {
+    test('updates radio band, channel, bandwidth and country in one UCI reload', () async {
       final rpc = _FakeRpc();
       await WirelessDataSource(rpc).setRadioSettings(
         sessionId: 'session', device: 'radio0', channel: '36',
@@ -220,6 +220,18 @@ void main() {
           throwsArgumentError,
         );
       }
+      expect(rpc.calls, isEmpty);
+    });
+
+    test('rejects unsupported radio bands before making RPC calls', () async {
+      final rpc = _FakeRpc();
+      await expectLater(
+        WirelessDataSource(rpc).setRadioSettings(
+          sessionId: 'session', device: 'radio0', channel: '36',
+          bandwidth: 'HE80', band: '7g',
+        ),
+        throwsArgumentError,
+      );
       expect(rpc.calls, isEmpty);
     });
 
