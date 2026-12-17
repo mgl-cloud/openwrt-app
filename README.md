@@ -2,7 +2,7 @@
 
 [English](README.md) · [简体中文文档](docs/README.zh-CN.md)
 
-A cross-platform Flutter client for managing OpenWrt routers on Android and iOS.
+A cross-platform Flutter client for managing OpenWrt routers on Android, iOS, Windows, Linux and macOS.
 
 ## Current capabilities
 
@@ -10,8 +10,9 @@ The app connects directly to an OpenWrt router through its existing ubus/JSON-RP
 
 - Router profiles, authenticated sessions and explicit disconnect
 - System dashboard, resource status, interface state and DHCP renewal
-- Connected devices, searchable device list and static DHCP reservations
-- Wi-Fi radio, SSID, encryption and password management
+- Connected devices from DHCP leases and active Wi-Fi associations, searchable inventory and static DHCP reservations
+- DHCP server pool, lease duration and service enable/disable management
+- Wi-Fi radio band, channel, channel width, SSID, encryption and password management
 - Firewall rule and port-forward CRUD
 - WAN/LAN DHCP, static IPv4, DNS and PPPoE configuration
 - Live interface throughput sampling and five-minute history charts
@@ -22,7 +23,7 @@ The app connects directly to an OpenWrt router through its existing ubus/JSON-RP
 
 Optional OpenWrt packages and ubus permissions are detected at runtime. Some functions require the standard LuCI rpcd-mod-file access rules and the LuCI backup CGI endpoint. Firmware flashing is deliberately blocked when OpenWrt rejects the image; the app does not offer a force-flash bypass.
 
-The file picker requires iOS 14 or newer. Android release builds and unsigned iOS Simulator builds are produced by GitHub Actions.
+The file picker requires iOS 14 or newer. GitHub Actions builds Android APK/AAB, unsigned iOS Simulator, and Windows/Linux/macOS desktop bundles. The LuCI theme IPK is built as a separate artifact for opkg-based OpenWrt releases.
 
 ## Architecture
 
@@ -38,6 +39,24 @@ flutter analyze
 flutter test
 flutter run
 ```
+
+## Desktop builds
+
+Generate the native runner projects once, then run or build the selected desktop target:
+
+~~~bash
+flutter create --platforms=windows,linux,macos --org com.mglcloud --project-name openwrt_app .
+flutter run -d linux
+flutter build linux --release
+flutter build windows --release
+flutter build macos --release --no-codesign
+~~~
+
+Windows builds require Visual Studio with the Desktop development with C++ workload. Linux builds require GTK 3, Clang, CMake and Ninja. macOS builds require Xcode.
+
+## LuCI theme package
+
+The repository also contains packages/luci-theme-openwrt-app, a CSS-first LuCI theme package. It reuses the stock LuCI Bootstrap templates and menu behavior; it does not add a router daemon, custom backend, or new permissions. Build the opkg package with scripts/build-luci-theme-ipk.sh. Installation and removal instructions are in the package README.
 
 ## Security
 
