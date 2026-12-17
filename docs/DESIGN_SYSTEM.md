@@ -1,38 +1,45 @@
-# WrtPulse UI architecture
+# WrtPulse design system
 
-This document defines the UI boundaries for the Obsidian Signal design system.
+WrtPulse is the shared visual language for the Flutter clients and the LuCI theme. Flutter and LuCI keep their native rendering technologies; they share design tokens rather than sharing UI components or runtime code.
 
-## Layering
+## Source of truth
 
-- `core/theme/theme_controller.dart` owns persisted appearance preferences: system/light/dark mode and the selected accent palette. Feature screens must not read or write the storage key directly.
-- `core/theme/app_theme.dart` maps the selected palette and brightness into Flutter `ThemeData`. This is the only place where global colors, typography, component shapes and navigation styling are defined.
-- `core/design_system/wrt_components.dart` contains reusable presentation primitives such as cards, section headers, status pills, metric cards and monospaced telemetry labels.
-- `features/**/presentation` owns page composition and user interaction. Screens should consume `Theme.of(context)` and the shared components rather than embedding global color values or duplicating card styles.
-- `features/**/data` and `core/network` own OpenWrt RPC and persistence. UI redesigns must not move network calls or router credentials into visual components.
+- `design/tokens.json` owns typography, spacing, radii, surfaces and accent palettes.
+- `scripts/generate_design_tokens.py` generates `lib/core/theme/design_tokens.dart` and the LuCI `tokens.css`.
+- Run `python3 scripts/generate_design_tokens.py` after editing tokens, then commit both generated outputs with the source JSON.
+- CI regenerates the outputs and fails if the committed files are stale.
 
-## Design tokens
+## Visual language
 
-The current palette follows Obsidian Signal:
-
+- Default accent: Emerald Jade, `#047857` in light mode and `#34D399` in dark mode.
+- Alternate accents: Sapphire, Amber, Violet and Coral.
 - Graphite dark surfaces: `#0F1115`, `#171A21`, `#1E222B`, `#242934`.
 - Porcelain light surfaces: `#F5F7FA`, `#FFFFFF`, `#F1F5F9`, `#E2E8F0`.
-- Default accent: emerald jade (`#34D399` dark / `#047857` light).
-- Alternate accents: sapphire, amber, violet and coral.
-- Primary cards use 20px corners; inputs and nested controls use 14px; status pills and primary buttons use pill geometry.
-- Interface names, IP addresses, MAC addresses and numeric telemetry use a monospaced font with tabular figures.
+- Primary cards use 20px corners; controls use 14px; metric tiles use 12px; pills use fully rounded geometry.
+- Page gutters use 16px and the spacing scale follows an approximately 4px rhythm.
+- The font-family token is Plus Jakarta Sans. No remote font download is required; system sans-serif and monospace fallbacks remain available when the font is not bundled.
+- IP addresses, MAC addresses, interface names and numeric telemetry use monospaced text with tabular figures.
 
-## Adding or changing a theme
+## Flutter implementation
 
-1. Add a palette entry to `AppAccent` in `theme_controller.dart`.
-2. Define its light and dark seed colors there.
-3. Do not add palette-specific values to feature screens or reusable components.
-4. Verify both brightness modes and the live preview in Theme & appearance.
-5. Add preference mapping tests if the palette adds a persisted enum value.
+- `core/theme/theme_controller.dart` owns persisted system/light/dark mode and accent preferences.
+- `core/theme/app_theme.dart` maps those preferences to Material 3 `ThemeData`.
+- `core/design_system/wrt_components.dart` provides shared cards, section headers, status pills, metric cards and telemetry labels.
+- Feature screens compose these primitives and use `Theme.of(context)`; avoid duplicating global color, typography and shape values in individual screens.
+- Keep router RPC, credentials and persistence outside presentation components.
 
-## Screen implementation rules
+## LuCI implementation
 
-- Prefer `WrtCard`, `WrtSectionHeader`, `WrtStatusPill`, `WrtMetricCard` and `WrtMonoText` over one-off visual implementations.
-- Use `ColorScheme` roles for semantic colors. Avoid hard-coded colors in feature pages.
-- Never invent telemetry. Show an unavailable/empty state when the router does not return a field.
-- Keep presentation state local to the feature unless it is a cross-screen preference.
-- Keep data models and RPC contracts independent from widgets so the visual layer can be replaced without rewriting router integration.
+- The theme package is under `packages/luci-theme-openwrt-app`.
+- It reuses LuCI's stock Bootstrap template structure, menu JavaScript, forms, controllers, ACLs and RPC endpoints.
+- CSS and generated token variables change presentation only. The package does not install a daemon, add permissions, replace LuCI pages or change router configuration outside registering/selecting the theme.
+- Both light and dark modes must use the corresponding token values, including the light/dark Jade accent.
+- Verify desktop and narrow-screen layouts without changing native LuCI interaction behavior.
+
+## Change procedure
+
+1. Edit `design/tokens.json` for shared color, spacing, typography or radius changes.
+2. Regenerate both platform token files.
+3. Update Flutter theme mappings or LuCI CSS only where a token needs a semantic mapping.
+4. Add/update tests for persisted preferences or package-level CSS behavior.
+5. Verify light and dark modes, plus mobile and desktop widths.

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'theme_controller.dart';
+import 'design_tokens.dart';
 
 abstract final class AppTheme {
   static ThemeData light(AppAccent accent) => _build(Brightness.light, accent);
@@ -25,30 +26,30 @@ abstract final class AppTheme {
       primary: seed,
       onPrimary: isDark ? _darkOnPrimary(accent) : Colors.white,
       secondary: seed,
-      tertiary: isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309),
-      surface: isDark ? const Color(0xFF0F1115) : const Color(0xFFF5F7FA),
-      surfaceDim: isDark ? const Color(0xFF090B0E) : const Color(0xFFE2E8F0),
-      surfaceBright: isDark ? const Color(0xFF1E222B) : Colors.white,
-      surfaceContainerLowest: isDark ? const Color(0xFF171A21) : Colors.white,
+      tertiary: Color(isDark ? DesignTokens.amberDark : DesignTokens.amberLight),
+      surface: Color(isDark ? DesignTokens.surfaceDark : DesignTokens.surfaceLight),
+      surfaceDim: Color(isDark ? DesignTokens.surfaceDarkDim : DesignTokens.surfaceLightDim),
+      surfaceBright: Color(isDark ? DesignTokens.surfaceDarkBright : DesignTokens.surfaceLightBright),
+      surfaceContainerLowest: Color(isDark ? DesignTokens.surfaceDarkLowest : DesignTokens.surfaceLightLowest),
       surfaceContainerLow:
-          isDark ? const Color(0xFF1E222B) : const Color(0xFFF1F5F9),
+          Color(isDark ? DesignTokens.surfaceDarkLow : DesignTokens.surfaceLightLow),
       surfaceContainer:
-          isDark ? const Color(0xFF242934) : const Color(0xFFE2E8F0),
+          Color(isDark ? DesignTokens.surfaceDarkContainer : DesignTokens.surfaceLightContainer),
       surfaceContainerHigh:
-          isDark ? const Color(0xFF2A303C) : const Color(0xFFCBD5E1),
+          Color(isDark ? DesignTokens.surfaceDarkHigh : DesignTokens.surfaceLightHigh),
       surfaceContainerHighest:
-          isDark ? const Color(0xFF333A48) : const Color(0xFF94A3B8),
-      onSurface: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
+          Color(isDark ? DesignTokens.surfaceDarkHighest : DesignTokens.surfaceLightHighest),
+      onSurface: Color(isDark ? DesignTokens.textDark : DesignTokens.textLight),
       onSurfaceVariant:
-          isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569),
+          Color(isDark ? DesignTokens.mutedDark : DesignTokens.mutedLight),
       outline: const Color(0xFF64748B),
       outlineVariant:
-          isDark ? const Color(0xFF2A303C) : const Color(0xFFE2E8F0),
+          Color(isDark ? DesignTokens.borderDark : DesignTokens.borderLight),
     );
     final textTheme = Typography.material2021().black.apply(
       bodyColor: scheme.onSurface,
       displayColor: scheme.onSurface,
-      fontFamily: 'Plus Jakarta Sans',
+      fontFamily: DesignTokens.fontFamily,
     );
 
     return ThemeData(
@@ -87,7 +88,7 @@ abstract final class AppTheme {
         margin: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(DesignTokens.radiusCard),
           side: BorderSide(
             color: scheme.outlineVariant.withValues(alpha: 0.65),
           ),
@@ -97,15 +98,15 @@ abstract final class AppTheme {
         filled: true,
         fillColor: scheme.surfaceContainerLow,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(DesignTokens.radiusControl),
           borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(DesignTokens.radiusControl),
           borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(DesignTokens.radiusControl),
           borderSide: BorderSide(color: scheme.primary, width: 1.5),
         ),
       ),
@@ -144,7 +145,7 @@ abstract final class AppTheme {
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(DesignTokens.radiusControl),
         ),
       ),
     );

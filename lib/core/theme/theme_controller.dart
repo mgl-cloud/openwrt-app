@@ -3,14 +3,16 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import 'design_tokens.dart';
+
 enum AppAppearanceMode { system, light, dark }
 
 enum AppAccent {
-  jade(0xFF047857, 0xFF34D399, 'Emerald Jade'),
-  sapphire(0xFF1D4ED8, 0xFF60A5FA, 'Sapphire Blue'),
-  amber(0xFFB45309, 0xFFFBBF24, 'Amber Gold'),
-  violet(0xFF6D28D9, 0xFFA78BFA, 'Neon Violet'),
-  coral(0xFFC2410C, 0xFFFB923C, 'Coral Red');
+  jade(DesignTokens.jadeLight, DesignTokens.jadeDark, 'Emerald Jade'),
+  sapphire(DesignTokens.sapphireLight, DesignTokens.sapphireDark, 'Sapphire Blue'),
+  amber(DesignTokens.amberLight, DesignTokens.amberDark, 'Amber Gold'),
+  violet(DesignTokens.violetLight, DesignTokens.violetDark, 'Neon Violet'),
+  coral(DesignTokens.coralLight, DesignTokens.coralDark, 'Coral Red');
 
   const AppAccent(this.lightSeedValue, this.darkSeedValue, this.label);
 

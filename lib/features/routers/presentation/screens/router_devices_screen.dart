@@ -80,7 +80,7 @@ class _RouterDevicesScreenState extends State<RouterDevicesScreen> {
         ),
         const SizedBox(height: 5),
         Text(
-          '${clients.length} DHCP leases reported by your router',
+          '${clients.length} devices found from DHCP leases and Wi-Fi associations',
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
@@ -215,8 +215,8 @@ class _RouterDevicesScreenState extends State<RouterDevicesScreen> {
           ),
         const SizedBox(height: 18),
         const WrtSectionHeader(
-          title: 'Current DHCP leases',
-          subtitle: 'Devices currently reported by the router DHCP service',
+          title: 'Connected devices',
+          subtitle: 'DHCP leases and active Wi-Fi stations when iwinfo is available',
         ),
         if (clients.isEmpty)
           const WrtCard(
@@ -381,6 +381,15 @@ class _RouterDevicesScreenState extends State<RouterDevicesScreen> {
             fontSize: 11,
           ),
           const SizedBox(height: 5),
+          Text(
+            '${client.connectionType}${client.signalDbm == null ? '' : ' · ${client.signalDbm} dBm'}',
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: client.connectionType == 'Wi-Fi'
+                  ? theme.colorScheme.primary
+                  : theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 3),
           Text(
             _leaseLabel(expiry),
             style: theme.textTheme.labelSmall?.copyWith(

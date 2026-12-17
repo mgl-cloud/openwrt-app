@@ -84,6 +84,8 @@ void main() {
       expect(overview.clients, hasLength(1));
       expect(overview.clients.single.hostname, 'laptop');
       expect(overview.clients.single.macAddress, 'AA:BB:CC:DD:EE:FF');
+      expect(overview.clients.single.connectionType, 'Wi-Fi');
+      expect(overview.clients.single.signalDbm, -55);
     });
   });
 }
@@ -133,6 +135,20 @@ class _FakeRpcClient implements RouterRpcClient {
               {'address': '192.168.1.1'},
             ],
           },
+        ],
+      };
+    }
+    if (object == 'network.wireless' && method == 'status') {
+      return {
+        'radio0': {
+          'interfaces': [{'ifname': 'wlan0'}],
+        },
+      };
+    }
+    if (object == 'iwinfo' && method == 'assoclist') {
+      return {
+        'results': [
+          {'mac': 'AA:BB:CC:DD:EE:FF', 'signal': -55},
         ],
       };
     }

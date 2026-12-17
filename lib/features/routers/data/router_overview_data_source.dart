@@ -25,12 +25,16 @@ class RouterClient {
     required this.ipAddress,
     required this.macAddress,
     required this.expiresIn,
+    this.connectionType = 'DHCP (link unknown)',
+    this.signalDbm,
   });
 
   final String hostname;
   final String ipAddress;
   final String macAddress;
   final int? expiresIn;
+  final String connectionType;
+  final int? signalDbm;
 }
 
 class RouterOverview {
@@ -82,6 +86,7 @@ class RouterOverviewDataSource {
       _optionalCall(sessionId, 'system', 'info'),
       _optionalCall(sessionId, 'network.interface', 'dump'),
       _optionalCall(sessionId, 'dhcp', 'ipv4leases'),
+      _optionalCall(sessionId, 'network.wireless', 'status'),
     ]);
 
     final board = results[0];
@@ -95,9 +100,7 @@ class RouterOverviewDataSource {
         : <RouterInterface>[];
 
     final leasePayload = leases['device'];
-    final clients = leasePayload is List
-        ? leasePayload.whereType<Map>().map(_mapClient).toList()
-        : <RouterClient>[];
+    final clients = await _mapClients(sessionId, leasePayload, results[4]);
 
     return RouterOverview(
       model: _string(board['model']),
@@ -120,13 +123,15 @@ class RouterOverviewDataSource {
   Future<Map<String, dynamic>> _optionalCall(
     String sessionId,
     String object,
-    String method,
-  ) async {
+    String method, [
+    Map<String, dynamic> arguments = const {},
+  ]) async {
     try {
       return await _rpc.call(
         sessionId: sessionId,
         object: object,
         method: method,
+        arguments: arguments,
       );
     } catch (_) {
       // Optional services vary by OpenWrt release and rpcd ACL.
@@ -186,6 +191,59 @@ class RouterOverviewDataSource {
       object: 'network.interface.$name',
       method: enabled ? 'up' : 'down',
     );
+  }
+
+  Future<List<RouterClient>> _mapClients(
+    String sessionId,
+    dynamic leasePayload,
+    Map<String, dynamic> wirelessStatus,
+  ) async {
+    final clients = <String, RouterClient>{};
+    if (leasePayload is List) {
+      for (final value in leasePayload.whereType<Map>()) {
+        final client = _mapClient(value);
+        final mac = client.macAddress.toUpperCase();
+        if (mac.isNotEmpty) clients[mac] = client;
+      }
+    }
+
+    final wirelessDevices = <String>{};
+    for (final radio in wirelessStatus.values.whereType<Map>()) {
+      final interfaces = radio['interfaces'];
+      if (interfaces is! List) continue;
+      for (final iface in interfaces.whereType<Map>()) {
+        final ifname = _string(iface['ifname']);
+        if (ifname.isNotEmpty) wirelessDevices.add(ifname);
+      }
+    }
+    final associationResults = await Future.wait(
+      wirelessDevices.map((device) => _optionalCall(
+        sessionId,
+        'iwinfo',
+        'assoclist',
+        {'device': device},
+      )),
+    );
+    for (final response in associationResults) {
+      final stations = response['results'];
+      if (stations is! List) continue;
+      for (final station in stations.whereType<Map>()) {
+        final mac = _string(station['mac']).toUpperCase();
+        if (!RegExp(r'^(?:[0-9A-F]{2}:){5}[0-9A-F]{2}$').hasMatch(mac)) {
+          continue;
+        }
+        final existing = clients[mac];
+        clients[mac] = RouterClient(
+          hostname: existing?.hostname ?? '',
+          ipAddress: existing?.ipAddress ?? '',
+          macAddress: mac,
+          expiresIn: existing?.expiresIn,
+          connectionType: 'Wi-Fi',
+          signalDbm: _integer(station['signal']),
+        );
+      }
+    }
+    return List.unmodifiable(clients.values.toList());
   }
 
   RouterClient _mapClient(Map value) => RouterClient(

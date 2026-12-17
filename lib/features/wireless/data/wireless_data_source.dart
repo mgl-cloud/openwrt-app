@@ -9,6 +9,7 @@ class WirelessRadio {
     required this.up,
     required this.channel,
     required this.bandwidth,
+    this.band = '',
     required this.country,
     required this.interfaces,
   });
@@ -18,6 +19,7 @@ class WirelessRadio {
   final bool up;
   final String channel;
   final String bandwidth;
+  final String band;
   final String country;
   final List<WirelessInterface> interfaces;
 }
@@ -69,11 +71,77 @@ class WirelessDataSource {
         up: value['up'] == true,
         channel: _string(config['channel']),
         bandwidth: _string(config['htmode']),
+        band: _string(config['band']),
         country: _string(config['country']),
         interfaces: List.unmodifiable(interfaces),
       ));
     }
     return List.unmodifiable(radios);
+  }
+
+  /// Updates radio-level UCI options. The driver remains authoritative for
+  /// regulatory and hardware-specific channel constraints.
+  Future<void> setRadioSettings({
+    required String sessionId,
+    required String device,
+    required String channel,
+    required String bandwidth,
+    String? country,
+    String? band,
+  }) async {
+    _validateSection(device);
+    final normalizedChannel = channel.trim().toLowerCase();
+    if (normalizedChannel != 'auto') {
+      final number = int.tryParse(normalizedChannel);
+      if (number == null || number < 1 || number > 233) {
+        throw ArgumentError('Channel must be auto or a valid channel number');
+      }
+    }
+    const supportedBandwidths = {
+      'NOHT', 'HT20', 'HT40', 'VHT20', 'VHT40', 'VHT80', 'VHT160',
+      'HE20', 'HE40', 'HE80', 'HE160',
+      'EHT20', 'EHT40', 'EHT80', 'EHT160', 'EHT320',
+    };
+    final normalizedBandwidth = bandwidth.trim().toUpperCase();
+    if (!supportedBandwidths.contains(normalizedBandwidth)) {
+      throw ArgumentError('Unsupported wireless channel width / mode');
+    }
+    final normalizedCountry = country?.trim().toUpperCase() ?? '';
+    final normalizedBand = band?.trim().toLowerCase() ?? '';
+    const supportedBands = {'2g', '5g', '6g', '60g'};
+    if (normalizedBand.isNotEmpty && !supportedBands.contains(normalizedBand)) {
+      throw ArgumentError('Band must be 2g, 5g, 6g or 60g');
+    }
+    if (normalizedCountry.isNotEmpty &&
+        !RegExp(r'^[A-Z]{2}$').hasMatch(normalizedCountry)) {
+      throw ArgumentError('Country must be a two-letter ISO country code');
+    }
+    await _rpc.call(
+      sessionId: sessionId,
+      object: 'uci',
+      method: 'set',
+      arguments: {
+        'config': 'wireless',
+        'section': device,
+        'values': {
+          'channel': normalizedChannel,
+          'htmode': normalizedBandwidth,
+          if (normalizedCountry.isNotEmpty) 'country': normalizedCountry,
+          if (normalizedBand.isNotEmpty) 'band': normalizedBand,
+        },
+      },
+    );
+    await _rpc.call(
+      sessionId: sessionId,
+      object: 'uci',
+      method: 'commit',
+      arguments: {'config': 'wireless'},
+    );
+    await _rpc.call(
+      sessionId: sessionId,
+      object: 'network',
+      method: 'reload',
+    );
   }
 
   Future<void> setEnabled({

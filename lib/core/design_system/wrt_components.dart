@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/design_tokens.dart';
+
 class WrtCard extends StatelessWidget {
   const WrtCard({
     required this.child,
-    this.padding = const EdgeInsets.all(18),
+    this.padding = const EdgeInsets.all(DesignTokens.cardSpacing),
     this.backgroundColor,
     super.key,
   });
@@ -68,7 +70,7 @@ class WrtStatusPill extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: tint.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(DesignTokens.radiusPill),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
@@ -100,7 +102,7 @@ class WrtMetricCard extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final tint = accent ?? colors.primary;
     return WrtCard(
-      padding: const EdgeInsets.all(15),
+      padding: const EdgeInsets.all(DesignTokens.cardSpacing - 3),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

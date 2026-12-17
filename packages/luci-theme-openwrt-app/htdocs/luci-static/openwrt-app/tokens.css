@@ -1,0 +1,45 @@
+/* GENERATED FILE — edit design/tokens.json, then run the generator. */
+:root {
+  --wrt-font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --wrt-radius-card: 20px;
+  --wrt-radius-control: 14px;
+  --wrt-radius-metric: 12px;
+  --wrt-radius-pill: 999px;
+  --wrt-spacing-page: 16px;
+  --wrt-spacing-section: 18px;
+  --wrt-spacing-card: 18px;
+  --wrt-surface-dark: #0F1115;
+  --wrt-surface-light: #F5F7FA;
+  --wrt-surface-dark-dim: #090B0E;
+  --wrt-surface-light-dim: #E2E8F0;
+  --wrt-surface-dark-bright: #1E222B;
+  --wrt-surface-light-bright: #FFFFFF;
+  --wrt-surface-dark-lowest: #171A21;
+  --wrt-surface-light-lowest: #FFFFFF;
+  --wrt-surface-dark-low: #1E222B;
+  --wrt-surface-light-low: #F1F5F9;
+  --wrt-surface-dark-container: #242934;
+  --wrt-surface-light-container: #E2E8F0;
+  --wrt-surface-dark-high: #2A303C;
+  --wrt-surface-light-high: #CBD5E1;
+  --wrt-surface-dark-highest: #333A48;
+  --wrt-surface-light-highest: #94A3B8;
+  --wrt-text-dark: #F8FAFC;
+  --wrt-text-light: #0F172A;
+  --wrt-muted-dark: #94A3B8;
+  --wrt-muted-light: #475569;
+  --wrt-border-dark: #2A303C;
+  --wrt-border-light: #E2E8F0;
+  --wrt-accent-jade: #047857;
+  --wrt-accent-jade-dark: #34D399;
+  --wrt-accent-sapphire: #1D4ED8;
+  --wrt-accent-sapphire-dark: #60A5FA;
+  --wrt-accent-amber: #B45309;
+  --wrt-accent-amber-dark: #FBBF24;
+  --wrt-accent-violet: #6D28D9;
+  --wrt-accent-violet-dark: #A78BFA;
+  --wrt-accent-coral: #C2410C;
+  --wrt-accent-coral-dark: #FB923C;
+  --wrt-accent: var(--wrt-accent-jade);
+  --wrt-accent-dark: var(--wrt-accent-jade-dark);
+}

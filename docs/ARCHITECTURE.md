@@ -37,6 +37,12 @@ Keep these concerns separate:
 - feature data sources (system, network, wireless, DHCP, firewall)
 - repositories mapping router payloads into stable app domain models
 
+## Desktop and LuCI theme boundary
+
+The same Flutter application, domain models, feature data sources and RouterRpcClient adapter are used by Android, iOS, Windows, Linux and macOS. Platform-specific storage and file selection remain behind Flutter plugins; desktop builds must not introduce a second router API or a router-side service.
+
+The LuCI theme is a separate package inside this repository and uses LuCI's native ucode template and static-asset conventions. It reuses the stock Bootstrap theme templates and menu JavaScript, with a CSS token layer for visual alignment. It must not replace LuCI controllers, pages, ACLs, UCI behavior or ubus RPC endpoints.
+
 ## Router profiles and security
 
 A router profile contains a display name, base URL, endpoint profile, username, and connection preferences. Passwords and session identifiers belong in platform secure storage, not ordinary preferences or source control. Do not disable TLS validation globally. If self-signed certificates need support, design an explicit, user-confirmed trust flow.

@@ -30,6 +30,7 @@ class RouterState {
     this.firewallRules = const [],
     this.firewallRedirects = const [],
     this.networkSections = const [],
+    this.dhcpSections = const [],
     this.systemSections = const [],
     this.wireguardSections = const [],
     this.sqmSections = const [],
@@ -50,6 +51,7 @@ class RouterState {
   final List<UciSection> firewallRules;
   final List<UciSection> firewallRedirects;
   final List<UciSection> networkSections;
+  final List<UciSection> dhcpSections;
   final List<UciSection> systemSections;
   final List<UciSection> wireguardSections;
   final List<UciSection> sqmSections;
@@ -72,6 +74,7 @@ class RouterState {
     List<UciSection>? firewallRules,
     List<UciSection>? firewallRedirects,
     List<UciSection>? networkSections,
+    List<UciSection>? dhcpSections,
     List<UciSection>? systemSections,
     List<UciSection>? wireguardSections,
     List<UciSection>? sqmSections,
@@ -97,6 +100,7 @@ class RouterState {
       firewallRules: firewallRules ?? this.firewallRules,
       firewallRedirects: firewallRedirects ?? this.firewallRedirects,
       networkSections: networkSections ?? this.networkSections,
+      dhcpSections: dhcpSections ?? this.dhcpSections,
       systemSections: systemSections ?? this.systemSections,
       wireguardSections: wireguardSections ?? this.wireguardSections,
       sqmSections: sqmSections ?? this.sqmSections,
@@ -190,6 +194,7 @@ class RouterController extends Notifier<RouterState> {
       clearConnectedName: true,
       wirelessRadios: const [],
       staticDhcpLeases: const [],
+      dhcpSections: const [],
       traffic: const [],
       trafficRates: const {},
       trafficHistory: const {},
@@ -226,6 +231,7 @@ class RouterController extends Notifier<RouterState> {
         firewallRules: management.rules,
         firewallRedirects: management.redirects,
         networkSections: management.network,
+        dhcpSections: management.dhcp,
         systemSections: management.system,
         wireguardSections: management.wireguard,
         sqmSections: management.sqm,
@@ -280,6 +286,7 @@ class RouterController extends Notifier<RouterState> {
         firewallRules: management.rules,
         firewallRedirects: management.redirects,
         networkSections: management.network,
+        dhcpSections: management.dhcp,
         systemSections: management.system,
         wireguardSections: management.wireguard,
         sqmSections: management.sqm,
@@ -404,6 +411,44 @@ class RouterController extends Notifier<RouterState> {
         busy: false,
         error: 'Could not change Wi-Fi state: $error',
       );
+      return null;
+    }
+  }
+
+  Future<String?> updateWirelessRadioSettings(
+    WirelessRadio radio, {
+    required String channel,
+    required String bandwidth,
+    String? country,
+    String? band,
+  }) async {
+    final client = _activeClient;
+    final sessionId = _activeSessionId;
+    if (client == null || sessionId == null || state.busy) {
+      return null;
+    }
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      await WirelessDataSource(client).setRadioSettings(
+        sessionId: sessionId,
+        device: radio.device,
+        channel: channel,
+        bandwidth: bandwidth,
+        country: country,
+        band: band,
+      );
+      await Future<void>.delayed(const Duration(seconds: 2));
+      final radios = await WirelessDataSource(client).load(sessionId);
+      if (!ref.mounted) {
+        return null;
+      }
+      state = state.copyWith(wirelessRadios: radios, busy: false);
+      return 'Radio settings updated';
+    } catch (error) {
+      if (!ref.mounted) {
+        return null;
+      }
+      state = state.copyWith(busy: false, error: 'Could not update radio settings: $error');
       return null;
     }
   }
@@ -659,7 +704,7 @@ class RouterController extends Notifier<RouterState> {
 
 
   Future<({List<UciSection> rules, List<UciSection> redirects,
-    List<UciSection> network, List<UciSection> system,
+    List<UciSection> network, List<UciSection> dhcp, List<UciSection> system,
     List<UciSection> wireguard, List<UciSection> sqm,
     List<InterfaceTraffic> traffic})> _readManagement(
     UbusClient client, String sessionId,
@@ -679,9 +724,10 @@ class RouterController extends Notifier<RouterState> {
       optional('system', {'system', 'timeserver'}),
       optional('network', null),
       optional('sqm', null),
+      optional('dhcp', {'dhcp'}),
     ]);
     return (rules: values[0], redirects: values[1], network: values[2],
-      system: values[3], wireguard: values[4].where((section) => section.options['proto'] == 'wireguard' || section.type.startsWith('wireguard_')).toList(), sqm: values[5], traffic: traffic);
+      system: values[3], wireguard: values[4].where((section) => section.options['proto'] == 'wireguard' || section.type.startsWith('wireguard_')).toList(), sqm: values[5], dhcp: values[6], traffic: traffic);
   }
 
   Future<String?> saveFirewallEntry({
@@ -774,6 +820,38 @@ class RouterController extends Notifier<RouterState> {
         return null;
       }
       state = state.copyWith(busy: false, error: 'Network update failed: $error');
+      return null;
+    }
+  }
+
+  Future<String?> saveDhcpServer({
+    required UciSection section,
+    required String start,
+    required String limit,
+    required String leaseTime,
+    required bool enabled,
+  }) async {
+    final client = _activeClient;
+    final sessionId = _activeSessionId;
+    if (client == null || sessionId == null || state.busy) return null;
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      await RouterManagementDataSource(client).updateDhcpServer(
+        sessionId: sessionId,
+        section: section.name,
+        start: start,
+        limit: limit,
+        leaseTime: leaseTime,
+        enabled: enabled,
+      );
+      final sections = await RouterManagementDataSource(client)
+          .loadSections(sessionId, 'dhcp', types: {'dhcp'});
+      if (!ref.mounted) return null;
+      state = state.copyWith(dhcpSections: sections, busy: false);
+      return 'DHCP server settings saved';
+    } catch (error) {
+      if (!ref.mounted) return null;
+      state = state.copyWith(busy: false, error: 'DHCP update failed: $error');
       return null;
     }
   }

@@ -1,0 +1,109 @@
+/* Keep LuCI's stock Bootstrap behavior and only override the visual layer. */
+@import url('/luci-static/bootstrap/cascade.css');
+@import url('/luci-static/openwrt-app/tokens.css');
+
+:root {
+  --wrt-page: var(--wrt-surface-light);
+  --wrt-card: var(--wrt-surface-light-bright);
+  --wrt-text: var(--wrt-text-light);
+  --wrt-muted: var(--wrt-muted-light);
+  --wrt-border: var(--wrt-border-light);
+}
+
+:root[data-darkmode="true"] {
+  --wrt-page: var(--wrt-surface-dark);
+  --wrt-card: var(--wrt-surface-dark-lowest);
+  --wrt-text: var(--wrt-text-dark);
+  --wrt-muted: var(--wrt-muted-dark);
+  --wrt-border: var(--wrt-border-dark);
+  --wrt-accent: var(--wrt-accent-jade-dark);
+  --wrt-accent-dark: var(--wrt-accent-jade);
+}
+
+body {
+  background: var(--wrt-page);
+  color: var(--wrt-text);
+  font-family: var(--wrt-font-family);
+}
+
+header {
+  background: var(--wrt-card);
+  border-bottom: 1px solid var(--wrt-border);
+  box-shadow: none;
+}
+
+header .brand {
+  color: var(--wrt-accent);
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+#maincontent {
+  max-width: 1480px;
+}
+
+.cbi-map,
+.cbi-section,
+.cbi-section-node,
+.cbi-page-actions,
+.alert-message,
+.modal,
+.panel {
+  border-radius: var(--wrt-radius-card);
+}
+
+.cbi-map,
+.cbi-section,
+.cbi-section-node,
+.cbi-page-actions,
+.panel {
+  background: var(--wrt-card);
+  color: var(--wrt-text);
+}
+
+.cbi-map,
+.cbi-section,
+.cbi-section-node {
+  border-color: var(--wrt-border);
+  box-shadow: none;
+}
+
+input,
+select,
+textarea,
+.btn,
+button {
+  border-radius: var(--wrt-radius-control);
+}
+
+.btn-primary,
+input[type="submit"],
+input[type="button"].cbi-button-action {
+  background: var(--wrt-accent);
+  border-color: var(--wrt-accent);
+}
+
+a,
+a:visited {
+  color: var(--wrt-accent);
+}
+
+a:hover,
+a:focus {
+  color: var(--wrt-accent-dark);
+}
+
+table,
+.table {
+  border-color: var(--wrt-border);
+}
+
+:focus-visible {
+  outline: 2px solid var(--wrt-accent);
+  outline-offset: 2px;
+}
+
+footer {
+  border-top: 1px solid var(--wrt-border);
+  color: var(--wrt-muted);
+}

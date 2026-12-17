@@ -169,6 +169,42 @@ void main() {
       expect(rpc.calls.map((call) => call.method), ['set', 'commit', 'reload_config']);
     });
 
+    test('updates DHCP pool and lease settings in one commit and reload', () async {
+      final rpc = _Rpc((method, args) {
+        if (method == 'get') {
+          return {'values': {'lan': {'.type': 'dhcp', 'interface': 'lan'}}};
+        }
+        return const {};
+      });
+      await RouterManagementDataSource(rpc).updateDhcpServer(
+        sessionId: 'sid', section: 'lan', start: '80', limit: '120',
+        leaseTime: '1d', enabled: false,
+      );
+      expect(rpc.calls.map((call) => call.method), ['get', 'set', 'commit', 'reload_config']);
+      expect(rpc.calls[1].args['values'], {
+        'start': '80', 'limit': '120', 'leasetime': '1d', 'ignore': '1',
+      });
+    });
+
+    test('rejects invalid DHCP pool and lease values before RPC', () async {
+      final rpc = _Rpc((method, args) => const {});
+      await expectLater(
+        RouterManagementDataSource(rpc).updateDhcpServer(
+          sessionId: 'sid', section: 'lan', start: '0', limit: '120',
+          leaseTime: '12h', enabled: true,
+        ),
+        throwsArgumentError,
+      );
+      await expectLater(
+        RouterManagementDataSource(rpc).updateDhcpServer(
+          sessionId: 'sid', section: 'lan', start: '10', limit: '100',
+          leaseTime: '12 hours', enabled: true,
+        ),
+        throwsArgumentError,
+      );
+      expect(rpc.calls, isEmpty);
+    });
+
     test('updates hostname, timezone and existing NTP servers in one commit', () async {
       final rpc = _Rpc((method, args) {
         if (method == 'get') {

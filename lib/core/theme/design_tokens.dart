@@ -1,0 +1,43 @@
+// GENERATED FILE — edit design/tokens.json, then run the generator.
+abstract final class DesignTokens {
+  static const String fontFamily = 'Plus Jakarta Sans';
+  static const double radiusCard = 20.0;
+  static const double radiusControl = 14.0;
+  static const double radiusMetric = 12.0;
+  static const double radiusPill = 999.0;
+  static const double pageSpacing = 16.0;
+  static const double sectionSpacing = 18.0;
+  static const double cardSpacing = 18.0;
+  static const int surfaceDark = 0xFF0F1115;
+  static const int surfaceLight = 0xFFF5F7FA;
+  static const int surfaceDarkDim = 0xFF090B0E;
+  static const int surfaceLightDim = 0xFFE2E8F0;
+  static const int surfaceDarkBright = 0xFF1E222B;
+  static const int surfaceLightBright = 0xFFFFFFFF;
+  static const int surfaceDarkLowest = 0xFF171A21;
+  static const int surfaceLightLowest = 0xFFFFFFFF;
+  static const int surfaceDarkLow = 0xFF1E222B;
+  static const int surfaceLightLow = 0xFFF1F5F9;
+  static const int surfaceDarkContainer = 0xFF242934;
+  static const int surfaceLightContainer = 0xFFE2E8F0;
+  static const int surfaceDarkHigh = 0xFF2A303C;
+  static const int surfaceLightHigh = 0xFFCBD5E1;
+  static const int surfaceDarkHighest = 0xFF333A48;
+  static const int surfaceLightHighest = 0xFF94A3B8;
+  static const int textDark = 0xFFF8FAFC;
+  static const int textLight = 0xFF0F172A;
+  static const int mutedDark = 0xFF94A3B8;
+  static const int mutedLight = 0xFF475569;
+  static const int borderDark = 0xFF2A303C;
+  static const int borderLight = 0xFFE2E8F0;
+  static const int jadeLight = 0xFF047857;
+  static const int jadeDark = 0xFF34D399;
+  static const int sapphireLight = 0xFF1D4ED8;
+  static const int sapphireDark = 0xFF60A5FA;
+  static const int amberLight = 0xFFB45309;
+  static const int amberDark = 0xFFFBBF24;
+  static const int violetLight = 0xFF6D28D9;
+  static const int violetDark = 0xFFA78BFA;
+  static const int coralLight = 0xFFC2410C;
+  static const int coralDark = 0xFFFB923C;
+}

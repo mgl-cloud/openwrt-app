@@ -21,6 +21,7 @@ class WirelessRadioCard extends StatelessWidget {
     required this.onToggle,
     this.compact = false,
     this.onEditInterface,
+    this.onEditRadio,
     super.key,
   });
 
@@ -29,6 +30,7 @@ class WirelessRadioCard extends StatelessWidget {
   final ValueChanged<bool> onToggle;
   final bool compact;
   final ValueChanged<WirelessInterface>? onEditInterface;
+  final ValueChanged<WirelessRadio>? onEditRadio;
 
   @override
   Widget build(BuildContext context) {
@@ -56,12 +58,22 @@ class WirelessRadioCard extends StatelessWidget {
               ),
               subtitle: Text([
                 if (radio.channel.isNotEmpty) 'Channel ${radio.channel}',
+                if (radio.band.isNotEmpty) '${radio.band.toUpperCase()} band',
                 if (radio.bandwidth.isNotEmpty) radio.bandwidth,
                 radio.up ? 'Radio active' : 'Radio inactive',
               ].join(' · ')),
               value: radio.enabled,
               onChanged: busy ? null : onToggle,
             ),
+            if (onEditRadio != null)
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: busy ? null : () => onEditRadio!(radio),
+                  icon: const Icon(Icons.tune, size: 17),
+                  label: const Text('Radio settings'),
+                ),
+              ),
             if (radio.interfaces.isNotEmpty) ...[
               const Divider(height: 14),
               for (final iface in radio.interfaces)

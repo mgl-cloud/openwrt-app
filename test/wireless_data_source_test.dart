@@ -14,6 +14,7 @@ void main() {
       expect(radios.single.up, isTrue);
       expect(radios.single.channel, '6');
       expect(radios.single.bandwidth, 'HE20');
+      expect(radios.single.band, '5g');
       expect(radios.single.interfaces.single.ssid, 'Home WiFi');
       expect(radios.single.interfaces.single.section, 'default_radio0');
       expect(radios.single.interfaces.single.encryption, 'psk2');
@@ -182,6 +183,58 @@ void main() {
       expect(rpc.calls, isEmpty);
     });
 
+    test('updates radio band, channel, bandwidth and country in one UCI reload', () async {
+      final rpc = _FakeRpc();
+      await WirelessDataSource(rpc).setRadioSettings(
+        sessionId: 'session', device: 'radio0', channel: '36',
+        bandwidth: 'HE80', country: 'jp', band: '5G',
+      );
+      expect(rpc.calls, [
+        {
+          'object': 'uci', 'method': 'set',
+          'arguments': {
+            'config': 'wireless', 'section': 'radio0',
+            'values': {'channel': '36', 'htmode': 'HE80', 'country': 'JP', 'band': '5g'},
+          },
+        },
+        {
+          'object': 'uci', 'method': 'commit',
+          'arguments': {'config': 'wireless'},
+        },
+        {
+          'object': 'network', 'method': 'reload',
+          'arguments': <String, dynamic>{},
+        },
+      ]);
+    });
+
+    test('rejects invalid radio settings before making RPC calls', () async {
+      final rpc = _FakeRpc();
+      final source = WirelessDataSource(rpc);
+      for (final input in [('0', 'HE80', 'JP'), ('36', 'HE999', 'JP'), ('36', 'HE80', 'JPN')]) {
+        await expectLater(
+          source.setRadioSettings(
+            sessionId: 'session', device: 'radio0',
+            channel: input.$1, bandwidth: input.$2, country: input.$3,
+          ),
+          throwsArgumentError,
+        );
+      }
+      expect(rpc.calls, isEmpty);
+    });
+
+    test('rejects unsupported radio bands before making RPC calls', () async {
+      final rpc = _FakeRpc();
+      await expectLater(
+        WirelessDataSource(rpc).setRadioSettings(
+          sessionId: 'session', device: 'radio0', channel: '36',
+          bandwidth: 'HE80', band: '7g',
+        ),
+        throwsArgumentError,
+      );
+      expect(rpc.calls, isEmpty);
+    });
+
     test('uses up and down methods with the selected radio device', () async {
       final rpc = _FakeRpc();
       final source = WirelessDataSource(rpc);
@@ -228,7 +281,7 @@ class _FakeRpc implements RouterRpcClient {
       'radio0': {
         'up': true,
         'disabled': false,
-        'config': {'channel': '6', 'htmode': 'HE20', 'country': 'US'},
+        'config': {'channel': '6', 'htmode': 'HE20', 'country': 'US', 'band': '5g'},
         'interfaces': [
           {
             'section': 'default_radio0',

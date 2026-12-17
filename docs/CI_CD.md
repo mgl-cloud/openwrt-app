@@ -1,27 +1,44 @@
 # CI/CD
 
-The GitHub Actions workflow at `.github/workflows/ci.yml` runs on pushes to `main`, pull requests targeting `main`, version tags matching `v*`, and manual dispatch.
+The GitHub Actions workflow at .github/workflows/ci.yml runs on pushes to main, pull requests targeting main, version tags matching v*, and manual dispatch.
 
-## Checks
+## Validation
 
-- Dart formatting
-- Flutter static analysis (including infos)
-- Flutter unit/widget tests
-- Android release-mode APK build
-- Android release-mode App Bundle build
-- iOS Simulator build without code signing
+- Generate shared Flutter and LuCI design tokens from design/tokens.json and verify generated files are committed.
+- Dart formatting.
+- Flutter static analysis (including infos).
+- Flutter unit/widget tests.
 
-Because this repository initially contains only shared Flutter source, CI generates the Android/iOS platform scaffolding with `flutter create` before building. Once platform-specific configuration is committed, review this generation step and remove it if it would overwrite intentional native project configuration.
+## Platform builds
+
+- Android release APK and App Bundle.
+- Unsigned iOS Simulator archive (not a device IPA).
+- Windows x64 release bundle.
+- Linux x64 release bundle.
+- macOS release app bundle (not notarized; no Developer ID distribution signing).
+- LuCI theme IPK package for opkg-based OpenWrt releases.
+
+The repository keeps shared Flutter source at the root. CI generates Android/iOS and desktop native runner scaffolding with flutter create before each build. Native configuration that becomes product-specific must be committed deliberately and the generation step reviewed.
+
+Linux desktop runners install GTK 3, Clang, CMake, Ninja and libsecret development packages. Windows uses the Visual Studio C++ workload provided by the hosted runner; macOS uses Xcode.
 
 ## Artifacts
 
-Push and pull-request runs retain build artifacts for 14 days. Android APK/AAB outputs are CI validation builds; the default Flutter Android template may use a debug signing configuration for release-mode builds. They are not production Play Store signing credentials.
+Pull-request and branch runs retain platform artifacts for 14 days:
+- Android APK/AAB.
+- iOS Simulator ZIP.
+- Windows, Linux and macOS desktop bundles.
+- luci-theme-openwrt-app IPK.
 
-The iOS output is an unsigned Simulator app archive, not an installable device IPA.
+The Android builds are release-mode CI validation builds. They are not production Play Store signing credentials. The iOS Simulator output is unsigned. The macOS app bundle is not notarized or signed with a Developer ID distribution identity. A real-device iOS IPA still requires Apple signing assets.
+
+The theme job builds a standard IPK archive, checks its control/data members and installed LuCI template/static paths, runs shell syntax checks, and exercises the install/remove UCI lifecycle scripts against a fake UCI client. This verifies package structure and lifecycle logic; it is not a claim of installation on every physical router or OpenWrt release.
+
+The theme package reuses stock LuCI Bootstrap templates and CSS as a base. It changes only theme presentation and depends on luci-theme-bootstrap. Its IPK targets opkg-based releases; newer apk-based OpenWrt branches should build the same package Makefile with their matching SDK.
 
 ## GitHub Releases
 
-Push a tag such as `v0.1.0` to trigger all checks and builds. A GitHub Release is created only after validation and both platform build jobs succeed. The release includes Android APK/AAB and the iOS Simulator ZIP.
+Push a tag such as v0.1.0 to trigger all validation and platform/package builds. A GitHub Release is created only after every required job succeeds. The release includes Android APK/AAB, iOS Simulator ZIP, desktop bundles and the LuCI theme IPK.
 
 ## Production signing (follow-up)
 
@@ -33,10 +50,10 @@ For iOS device distribution, configure Apple Developer signing assets (distribut
 
 ## Release procedure
 
-```bash
+~~~bash
 git tag v0.1.0
 git push origin v0.1.0
-```
+~~~
 
 The tag should only be created after the main branch checks are green.
 

@@ -294,6 +294,64 @@ class RouterManagementDataSource {
     }
   }
 
+  Future<void> updateDhcpServer({
+    required String sessionId,
+    required String section,
+    required String start,
+    required String limit,
+    required String leaseTime,
+    required bool enabled,
+  }) async {
+    _validateSection(section);
+    final startValue = int.tryParse(start.trim());
+    final limitValue = int.tryParse(limit.trim());
+    if (startValue == null || startValue < 1 || startValue > 65535) {
+      throw ArgumentError('DHCP pool start must be an integer from 1 to 65535');
+    }
+    if (limitValue == null || limitValue < 1 || limitValue > 65535) {
+      throw ArgumentError('DHCP pool size must be an integer from 1 to 65535');
+    }
+    final normalizedLease = leaseTime.trim().toLowerCase();
+    if (!RegExp(r'^(?:infinite|[1-9][0-9]*[smhd])$').hasMatch(normalizedLease)) {
+      throw ArgumentError('Lease time must use seconds, minutes, hours, days or infinite');
+    }
+    final sections = await loadSections(sessionId, 'dhcp', types: {'dhcp'});
+    if (!sections.any((item) => item.name == section)) {
+      throw StateError('DHCP server section does not exist');
+    }
+    try {
+      await _rpc.call(
+        sessionId: sessionId,
+        object: 'uci',
+        method: 'set',
+        arguments: {
+          'config': 'dhcp',
+          'section': section,
+          'values': {
+            'start': startValue.toString(),
+            'limit': limitValue.toString(),
+            'leasetime': normalizedLease,
+            'ignore': enabled ? '0' : '1',
+          },
+        },
+      );
+      await _commit(sessionId, 'dhcp');
+      await _reloadConfig(sessionId);
+    } catch (_) {
+      try {
+        await _rpc.call(
+          sessionId: sessionId,
+          object: 'uci',
+          method: 'revert',
+          arguments: {'config': 'dhcp'},
+        );
+      } catch (_) {
+        // Preserve the original failure if the router lacks UCI revert support.
+      }
+      rethrow;
+    }
+  }
+
   Future<void> updateSystemSettings({
     required String sessionId,
     required String section,

@@ -1,0 +1,9 @@
+#!/bin/sh
+[ "$1" = "remove" ] || exit 0
+[ -n "$IPKG_INSTROOT" ] && exit 0
+current="$(uci -q get luci.main.mediaurlbase 2>/dev/null || true)"
+if [ "$current" = "/luci-static/openwrt-app" ]; then
+  uci set luci.main.mediaurlbase='/luci-static/bootstrap'
+fi
+uci commit luci
+exit 0

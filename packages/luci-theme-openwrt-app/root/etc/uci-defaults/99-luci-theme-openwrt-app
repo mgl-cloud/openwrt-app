@@ -1,0 +1,5 @@
+#!/bin/sh
+uci -q set luci.themes.OpenWrtApp='/luci-static/openwrt-app'
+uci -q set luci.main.mediaurlbase='/luci-static/openwrt-app'
+uci commit luci
+exit 0
