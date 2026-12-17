@@ -1,12 +1,40 @@
+#
+# OpenWrt App theme package; visual layer only.
+#
 include $(TOPDIR)/rules.mk
 
-PKG_NAME:=luci-theme-openwrt-app
-PKG_VERSION:=0.1.0
-PKG_RELEASE:=1
+LUCI_TITLE:=OpenWrt App Theme
+LUCI_DEPENDS:=+luci-base +luci-theme-bootstrap
 PKG_LICENSE:=Apache-2.0
 
-LUCI_TITLE:=OpenWrt App LuCI Theme
-LUCI_DEPENDS:=+luci-base +luci-theme-bootstrap
-LUCI_PKGARCH:=all
+define Package/luci-theme-openwrt-app/postinst
+#!/bin/sh
+[ -n "$${IPKG_INSTROOT}" ] && exit 0
+uci set luci.themes.OpenWrtApp=/luci-static/openwrt-app
+uci set luci.main.mediaurlbase=/luci-static/openwrt-app
+uci commit luci
+exit 0
+endef
+
+define Package/luci-theme-openwrt-app/prerm
+#!/bin/sh
+[ "$$1" = "remove" ] || exit 0
+[ -n "$${IPKG_INSTROOT}" ] && exit 0
+current="$$(uci -q get luci.main.mediaurlbase 2>/dev/null || true)"
+if [ "$$current" = "/luci-static/openwrt-app" ]; then
+  uci set luci.main.mediaurlbase=/luci-static/bootstrap
+fi
+uci commit luci
+exit 0
+endef
+
+define Package/luci-theme-openwrt-app/postrm
+#!/bin/sh
+[ "$$1" = "remove" ] || exit 0
+[ -n "$${IPKG_INSTROOT}" ] && exit 0
+uci -q delete luci.themes.OpenWrtApp
+uci commit luci
+exit 0
+endef
 
 include ../../luci.mk
