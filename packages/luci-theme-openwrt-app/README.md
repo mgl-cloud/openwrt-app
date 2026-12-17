@@ -13,7 +13,14 @@ bash scripts/build-luci-theme-ipk.sh
 bash scripts/test-luci-theme-ipk.sh dist/luci-theme-openwrt-app_0.1.0-1_all.ipk
 ~~~
 
-The IPK targets OpenWrt releases using opkg. Newer OpenWrt branches using apk should build the same LuCI package Makefile with their matching SDK/package feed.
+The IPK targets OpenWrt releases using opkg. For an SDK or full buildroot (including apk-based branches), copy this package into the LuCI feed and build it with the matching OpenWrt tree:
+
+~~~sh
+cp -a packages/luci-theme-openwrt-app /path/to/openwrt/feeds/luci/themes/
+make package/feeds/luci/luci-theme-openwrt-app/compile V=s
+~~~
+
+Use the SDK/buildroot matching the router release and target. The repository's standalone IPK builder is intended for opkg-based releases.
 
 ## Install
 
