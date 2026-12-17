@@ -16,6 +16,8 @@
   --wrt-text: var(--wrt-text-dark);
   --wrt-muted: var(--wrt-muted-dark);
   --wrt-border: var(--wrt-border-dark);
+  --wrt-accent: var(--wrt-accent-jade-dark);
+  --wrt-accent-dark: var(--wrt-accent-jade);
 }
 
 body {

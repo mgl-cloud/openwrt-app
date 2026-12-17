@@ -29,6 +29,11 @@ test -f "$WORK/data/www/luci-static/openwrt-app/cascade.css"
 test -f "$WORK/data/www/luci-static/openwrt-app/tokens.css"
 test -f "$WORK/data/etc/uci-defaults/99-luci-theme-openwrt-app"
 
+# Assert the dark theme uses the dark accent token, not the light default.
+THEME_CSS="$WORK/data/www/luci-static/openwrt-app/cascade.css"
+grep -Fq ':root[data-darkmode="true"]' "$THEME_CSS"
+grep -Fq -- '--wrt-accent: var(--wrt-accent-jade-dark);' "$THEME_CSS"
+
 sh -n "$WORK/control/postinst"
 sh -n "$WORK/control/prerm"
 sh -n "$WORK/control/postrm"
@@ -62,4 +67,4 @@ sh "$WORK/control/prerm" remove
 [ "$(cat "$UCI_STATE")" = "/luci-static/bootstrap" ]
 sh "$WORK/control/postrm" remove
 
-echo "IPK structure and theme install/remove lifecycle checks passed."
+echo "IPK structure, dark-mode tokens and theme install/remove lifecycle checks passed."
