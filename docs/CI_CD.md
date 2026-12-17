@@ -15,7 +15,7 @@ The GitHub Actions workflow at .github/workflows/ci.yml runs on pushes to main, 
 - Unsigned iOS Simulator archive (not a device IPA).
 - Windows x64 release bundle.
 - Linux x64 release bundle.
-- macOS release app bundle (unsigned).
+- macOS release app bundle (not notarized; no Developer ID distribution signing).
 - LuCI theme IPK package for opkg-based OpenWrt releases.
 
 The repository keeps shared Flutter source at the root. CI generates Android/iOS and desktop native runner scaffolding with flutter create before each build. Native configuration that becomes product-specific must be committed deliberately and the generation step reviewed.
@@ -30,7 +30,7 @@ Pull-request and branch runs retain platform artifacts for 14 days:
 - Windows, Linux and macOS desktop bundles.
 - luci-theme-openwrt-app IPK.
 
-The Android builds are release-mode CI validation builds. They are not production Play Store signing credentials. The iOS Simulator and macOS outputs are unsigned. A real-device iOS IPA still requires Apple signing assets.
+The Android builds are release-mode CI validation builds. They are not production Play Store signing credentials. The iOS Simulator output is unsigned. The macOS app bundle is not notarized or signed with a Developer ID distribution identity. A real-device iOS IPA still requires Apple signing assets.
 
 The theme job builds a standard IPK archive, checks its control/data members and installed LuCI template/static paths, runs shell syntax checks, and exercises the install/remove UCI lifecycle scripts against a fake UCI client. This verifies package structure and lifecycle logic; it is not a claim of installation on every physical router or OpenWrt release.
 
