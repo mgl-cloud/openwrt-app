@@ -1,0 +1,19 @@
+@media screen and (max-width: 854px) {
+  #maincontent {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .cbi-map,
+  .cbi-section,
+  .cbi-section-node {
+    border-radius: 14px;
+  }
+
+  header .brand {
+    max-width: 55vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
