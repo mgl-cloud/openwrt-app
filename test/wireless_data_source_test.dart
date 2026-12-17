@@ -182,6 +182,46 @@ void main() {
       expect(rpc.calls, isEmpty);
     });
 
+    test('updates radio channel, bandwidth and country in one UCI reload', () async {
+      final rpc = _FakeRpc();
+      await WirelessDataSource(rpc).setRadioSettings(
+        sessionId: 'session', device: 'radio0', channel: '36',
+        bandwidth: 'HE80', country: 'jp',
+      );
+      expect(rpc.calls, [
+        {
+          'object': 'uci', 'method': 'set',
+          'arguments': {
+            'config': 'wireless', 'section': 'radio0',
+            'values': {'channel': '36', 'htmode': 'HE80', 'country': 'JP'},
+          },
+        },
+        {
+          'object': 'uci', 'method': 'commit',
+          'arguments': {'config': 'wireless'},
+        },
+        {
+          'object': 'network', 'method': 'reload',
+          'arguments': <String, dynamic>{},
+        },
+      ]);
+    });
+
+    test('rejects invalid radio settings before making RPC calls', () async {
+      final rpc = _FakeRpc();
+      final source = WirelessDataSource(rpc);
+      for (final input in [('0', 'HE80', 'JP'), ('36', 'HE999', 'JP'), ('36', 'HE80', 'JPN')]) {
+        await expectLater(
+          source.setRadioSettings(
+            sessionId: 'session', device: 'radio0',
+            channel: input.$1, bandwidth: input.$2, country: input.$3,
+          ),
+          throwsArgumentError,
+        );
+      }
+      expect(rpc.calls, isEmpty);
+    });
+
     test('uses up and down methods with the selected radio device', () async {
       final rpc = _FakeRpc();
       final source = WirelessDataSource(rpc);
