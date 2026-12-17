@@ -1,6 +1,6 @@
 # OpenWrt App 中文说明
 
-> OpenWrt App 是面向 Android 与 iOS 的 Flutter 路由器管理客户端。应用直接连接路由器已有的 LuCI ubus/JSON-RPC 与 UCI 接口，不会在路由器上安装自定义守护进程或额外后台服务。
+> OpenWrt App 是面向 Android、iOS、Windows、Linux 与 macOS 的 Flutter 路由器管理客户端。应用直接连接路由器已有的 LuCI ubus/JSON-RPC 与 UCI 接口，不会在路由器上安装自定义守护进程或额外后台服务。
 
 [English README](../README.md) · [架构说明](ARCHITECTURE.md) · [UI 设计说明](UI_DESIGN.md) · [OpenWrt RPC 说明](OPENWRT_RPC.md)
 
@@ -10,9 +10,9 @@
 | --- | --- |
 | 路由器连接 | 保存多个路由器配置、认证连接、主动断开会话 |
 | 状态仪表盘 | 系统信息、资源状态、网络接口状态 |
-| 设备管理 | 在线设备列表、搜索、静态 DHCP 租约新增/编辑/删除 |
-| Wi-Fi | SSID、加密模式、密码、无线电信道、带宽模式与国家代码配置 |
-| 网络 | WAN/LAN 接口配置、DHCP、静态 IPv4、DNS、PPPoE |
+| 设备管理 | DHCP 租约与可用时的 Wi-Fi 在线关联、连接类型/信号、搜索、静态 DHCP 租约管理 |
+| Wi-Fi | 频段、信道、带宽模式、SSID、加密模式、密码与国家代码配置 |
+| 网络 | WAN/LAN 接口配置、DHCP 服务池/租期/启停、静态 IPv4、DNS、PPPoE |
 | 防火墙 | 防火墙规则与端口转发的查看、创建、编辑和删除 |
 | 流量 | 接口上下行速率采样与最近五分钟历史曲线 |
 | 系统 | 主机名、时区、NTP 服务器设置、重启 |
@@ -76,6 +76,32 @@ flutter build ios --release
 - **配置恢复：** 恢复操作可能覆盖当前配置并触发重启。请使用来自可信设备、适配当前固件的备份。
 - **固件升级：** 只使用与设备型号、硬件版本和固件分支匹配的镜像。升级期间不要断电或拔网线；镜像校验不通过时不要尝试绕过保护。
 - **WireGuard / SQM：** 只有在路由器安装并启用对应组件、且 ubus/UCI 权限允许时才能管理。
+
+## 桌面端构建
+
+桌面端复用同一 Flutter/Dart 业务层：
+
+~~~bash
+flutter create --platforms=windows,linux,macos --org com.mglcloud --project-name openwrt_app .
+flutter pub get
+flutter run -d linux
+flutter build linux --release
+flutter build windows --release
+flutter build macos --release --no-codesign
+~~~
+
+Windows 需要 Visual Studio 的 C++ 桌面开发工作负载；Linux 需要 GTK 3、Clang、CMake、Ninja；macOS 需要 Xcode。GitHub Actions 会分别构建三个桌面目标并保存产物。
+
+## LuCI 主题 IPK
+
+仓库内的 packages/luci-theme-openwrt-app 是独立 LuCI 主题包，只替换主题外观，继续使用 LuCI 原有菜单、页面、表单、权限和 RPC。它不安装额外守护进程或管理后端。
+
+~~~bash
+bash scripts/build-luci-theme-ipk.sh
+bash scripts/test-luci-theme-ipk.sh dist/luci-theme-openwrt-app_0.1.0-1_all.ipk
+~~~
+
+IPK 用于 opkg 软件包管理的 OpenWrt 版本。安装后可在 LuCI 外观设置中切换；卸载时若当前正在使用该主题，会恢复 Bootstrap 默认主题。具体安装步骤见主题包目录中的 README。
 
 ## 开发与测试
 
