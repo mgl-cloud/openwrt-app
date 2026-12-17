@@ -9,6 +9,7 @@ class WirelessRadio {
     required this.up,
     required this.channel,
     required this.bandwidth,
+    this.band = '',
     required this.country,
     required this.interfaces,
   });
@@ -18,6 +19,7 @@ class WirelessRadio {
   final bool up;
   final String channel;
   final String bandwidth;
+  final String band;
   final String country;
   final List<WirelessInterface> interfaces;
 }
@@ -69,6 +71,7 @@ class WirelessDataSource {
         up: value['up'] == true,
         channel: _string(config['channel']),
         bandwidth: _string(config['htmode']),
+        band: _string(config['band']),
         country: _string(config['country']),
         interfaces: List.unmodifiable(interfaces),
       ));
@@ -84,6 +87,7 @@ class WirelessDataSource {
     required String channel,
     required String bandwidth,
     String? country,
+    String? band,
   }) async {
     _validateSection(device);
     final normalizedChannel = channel.trim().toLowerCase();
@@ -103,6 +107,11 @@ class WirelessDataSource {
       throw ArgumentError('Unsupported wireless channel width / mode');
     }
     final normalizedCountry = country?.trim().toUpperCase() ?? '';
+    final normalizedBand = band?.trim().toLowerCase() ?? '';
+    const supportedBands = {'2g', '5g', '6g', '60g'};
+    if (normalizedBand.isNotEmpty && !supportedBands.contains(normalizedBand)) {
+      throw ArgumentError('Band must be 2g, 5g, 6g or 60g');
+    }
     if (normalizedCountry.isNotEmpty &&
         !RegExp(r'^[A-Z]{2}$').hasMatch(normalizedCountry)) {
       throw ArgumentError('Country must be a two-letter ISO country code');
@@ -118,6 +127,7 @@ class WirelessDataSource {
           'channel': normalizedChannel,
           'htmode': normalizedBandwidth,
           if (normalizedCountry.isNotEmpty) 'country': normalizedCountry,
+          if (normalizedBand.isNotEmpty) 'band': normalizedBand,
         },
       },
     );
