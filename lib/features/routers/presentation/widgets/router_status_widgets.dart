@@ -58,6 +58,7 @@ class WirelessRadioCard extends StatelessWidget {
               ),
               subtitle: Text([
                 if (radio.channel.isNotEmpty) 'Channel ${radio.channel}',
+                if (radio.band.isNotEmpty) '${radio.band.toUpperCase()} band',
                 if (radio.bandwidth.isNotEmpty) radio.bandwidth,
                 radio.up ? 'Radio active' : 'Radio inactive',
               ].join(' · ')),
