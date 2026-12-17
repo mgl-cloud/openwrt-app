@@ -31,3 +31,6 @@ build/
 /windows/
 /linux/
 /macos/
+
+# Local package artifacts
+/dist/
