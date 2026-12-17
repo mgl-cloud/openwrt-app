@@ -14,6 +14,7 @@ void main() {
       expect(radios.single.up, isTrue);
       expect(radios.single.channel, '6');
       expect(radios.single.bandwidth, 'HE20');
+      expect(radios.single.band, '5g');
       expect(radios.single.interfaces.single.ssid, 'Home WiFi');
       expect(radios.single.interfaces.single.section, 'default_radio0');
       expect(radios.single.interfaces.single.encryption, 'psk2');
@@ -186,14 +187,14 @@ void main() {
       final rpc = _FakeRpc();
       await WirelessDataSource(rpc).setRadioSettings(
         sessionId: 'session', device: 'radio0', channel: '36',
-        bandwidth: 'HE80', country: 'jp',
+        bandwidth: 'HE80', country: 'jp', band: '5G',
       );
       expect(rpc.calls, [
         {
           'object': 'uci', 'method': 'set',
           'arguments': {
             'config': 'wireless', 'section': 'radio0',
-            'values': {'channel': '36', 'htmode': 'HE80', 'country': 'JP'},
+            'values': {'channel': '36', 'htmode': 'HE80', 'country': 'JP', 'band': '5g'},
           },
         },
         {
@@ -268,7 +269,7 @@ class _FakeRpc implements RouterRpcClient {
       'radio0': {
         'up': true,
         'disabled': false,
-        'config': {'channel': '6', 'htmode': 'HE20', 'country': 'US'},
+        'config': {'channel': '6', 'htmode': 'HE20', 'country': 'US', 'band': '5g'},
         'interfaces': [
           {
             'section': 'default_radio0',
