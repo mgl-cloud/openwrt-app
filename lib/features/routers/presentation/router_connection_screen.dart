@@ -67,6 +67,74 @@ class _RouterConnectionScreenState
     if (state.isConnected) _showMessage('Connected to ${profile.name}');
   }
 
+  Future<void> _editWirelessRadio(WirelessRadio radio) async {
+    final channel = TextEditingController(text: radio.channel.isEmpty ? 'auto' : radio.channel);
+    final bandwidth = TextEditingController(text: radio.bandwidth);
+    final country = TextEditingController(text: radio.country);
+    final values = await showDialog<({String channel, String bandwidth, String country})>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Radio settings · ' + radio.device),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(
+              controller: channel,
+              decoration: const InputDecoration(
+                labelText: 'Channel',
+                helperText: 'Use auto or a channel number; hardware and country rules apply.',
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: bandwidth,
+              textCapitalization: TextCapitalization.characters,
+              decoration: const InputDecoration(
+                labelText: 'Channel width / mode (htmode)',
+                helperText: 'Examples: HT20, VHT80, HE80, HE160, EHT320',
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: country,
+              textCapitalization: TextCapitalization.characters,
+              maxLength: 2,
+              decoration: const InputDecoration(
+                labelText: 'Country code (optional)',
+                helperText: 'Two-letter ISO code, for example JP or US.',
+              ),
+            ),
+            Text(
+              'Applying radio settings reloads Wi-Fi and may disconnect wireless clients. The router driver validates channel availability for the selected country and hardware.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, (
+              channel: channel.text,
+              bandwidth: bandwidth.text,
+              country: country.text,
+            )),
+            child: const Text('Apply'),
+          ),
+        ],
+      ),
+    );
+    channel.dispose();
+    bandwidth.dispose();
+    country.dispose();
+    if (values == null || !mounted) return;
+    final message = await _controller.updateWirelessRadioSettings(
+      radio,
+      channel: values.channel,
+      bandwidth: values.bandwidth,
+      country: values.country,
+    );
+    if (message != null && mounted) _showMessage(message);
+  }
+
   Future<void> _editWirelessSecurity(
     WirelessInterface wirelessInterface,
   ) async {
@@ -519,6 +587,7 @@ class _RouterConnectionScreenState
                 onToggle: (radio) =>
                     _setWirelessEnabled(radio, !radio.enabled),
                 onEditSsid: _editWirelessSecurity,
+                onEditRadio: _editWirelessRadio,
               ),
               RouterSystemScreen(
                 overview: overview,
