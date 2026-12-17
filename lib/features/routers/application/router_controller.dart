@@ -408,6 +408,42 @@ class RouterController extends Notifier<RouterState> {
     }
   }
 
+  Future<String?> updateWirelessRadioSettings(
+    WirelessRadio radio, {
+    required String channel,
+    required String bandwidth,
+    String? country,
+  }) async {
+    final client = _activeClient;
+    final sessionId = _activeSessionId;
+    if (client == null || sessionId == null || state.busy) {
+      return null;
+    }
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      await WirelessDataSource(client).setRadioSettings(
+        sessionId: sessionId,
+        device: radio.device,
+        channel: channel,
+        bandwidth: bandwidth,
+        country: country,
+      );
+      await Future<void>.delayed(const Duration(seconds: 2));
+      final radios = await WirelessDataSource(client).load(sessionId);
+      if (!ref.mounted) {
+        return null;
+      }
+      state = state.copyWith(wirelessRadios: radios, busy: false);
+      return 'Radio settings updated';
+    } catch (error) {
+      if (!ref.mounted) {
+        return null;
+      }
+      state = state.copyWith(busy: false, error: 'Could not update radio settings: $error');
+      return null;
+    }
+  }
+
   Future<String?> setWirelessSsid(
     WirelessInterface wirelessInterface,
     String ssid,
