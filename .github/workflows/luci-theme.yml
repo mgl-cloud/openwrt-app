@@ -96,10 +96,26 @@ jobs:
           install_feed_package() {
             feed="$1"
             package="$2"
+            destination="package/feeds/$feed/$package"
+            echo "::group::Register SDK package: $feed/$package"
             source_dir="$(find "feeds/$feed" -type d -name "$package" -print -quit)"
-            test -n "$source_dir"
+            if [ -z "$source_dir" ]; then
+              echo "::error::Package directory not found: feeds/$feed/$package"
+              echo "::endgroup::"
+              return 1
+            fi
+            echo "Source: $source_dir"
+            echo "Destination: $destination"
             mkdir -p "package/feeds/$feed"
-            ln -s "$GITHUB_WORKSPACE/openwrt-sdk/$source_dir" "package/feeds/$feed/$package"
+            if [ -e "$destination" ] || [ -L "$destination" ]; then
+              echo "::error::SDK package destination already exists: $destination"
+              ls -ld "$destination"
+              echo "::endgroup::"
+              return 1
+            fi
+            ln -s "$GITHUB_WORKSPACE/openwrt-sdk/$source_dir" "$destination"
+            echo "Registered: $(readlink "$destination")"
+            echo "::endgroup::"
           }
 
           test -f feeds/luci/luci.mk
