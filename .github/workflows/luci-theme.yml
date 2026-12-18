@@ -154,7 +154,10 @@ jobs:
           # luci-base compiles against json-c development headers. SDK archives
           # do not necessarily contain them in target staging, so build the
           # core OpenWrt libjson-c package first to run Build/InstallDev.
-          make package/libs/libjson-c/compile V=s
+          # libjson-c is supplied by the packages feed in this SDK, not
+          # by package/libs in the SDK's core package tree.
+          install_feed_package packages libjson-c
+          make package/feeds/packages/libjson-c/compile V=s
           test -f "$target_staging/usr/include/json-c/json.h"
 
           make package/feeds/openwrt_app/luci-theme-openwrt-app/compile V=s
