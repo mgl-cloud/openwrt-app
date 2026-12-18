@@ -67,7 +67,7 @@ jobs:
           # includes feeds/luci/luci.mk, so initialize the LuCI feed first.
           test -f feeds.conf.default
           cp feeds.conf.default feeds.conf
-          printf '\\nsrc-link openwrt_app %s/packages\\n' "$GITHUB_WORKSPACE" >> feeds.conf
+          printf '\nsrc-link openwrt_app %s/packages\n' "$GITHUB_WORKSPACE" >> feeds.conf
           ./scripts/feeds update luci
           ./scripts/feeds update openwrt_app
           ./scripts/feeds install -p luci luci-base luci-theme-bootstrap
