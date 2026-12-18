@@ -63,16 +63,15 @@ jobs:
         run: |
           set -euo pipefail
           cd openwrt-sdk
-          ./scripts/feeds update luci
-          # Build this repository-owned package from the SDK's custom package
-          # directory. package/feeds/* is populated by scripts/feeds and must not
-          # be populated by copying a source directory directly.
-          install -d package/luci-theme-openwrt-app
-          cp -a "$GITHUB_WORKSPACE/packages/luci-theme-openwrt-app/." \
-            package/luci-theme-openwrt-app/
-          test -f package/luci-theme-openwrt-app/Makefile
+          # Register this repository's package as a proper local OpenWrt feed.
+          # Feed packages must be indexed and installed by scripts/feeds; merely
+          # copying into package/ or package/feeds/ does not create build targets.
+          printf '\\n src-link openwrt-app %s/packages\\n' "$GITHUB_WORKSPACE" >> feeds.conf
+          ./scripts/feeds update openwrt-app
+          ./scripts/feeds install -p openwrt-app luci-theme-openwrt-app
+          test -f package/feeds/openwrt-app/luci-theme-openwrt-app/Makefile
           make defconfig
-          make package/luci-theme-openwrt-app/compile V=s
+          make package/feeds/openwrt-app/luci-theme-openwrt-app/compile V=s
 
       - name: Collect and validate APK
         run: |
