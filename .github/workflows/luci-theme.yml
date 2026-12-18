@@ -135,9 +135,17 @@ jobs:
           ucode_revision="85922056ef7abeace3cca3ab28bc1ac2d88e31b1"
           ucode_archive="$RUNNER_TEMP/ucode-${ucode_revision}.tar.gz"
           ucode_source="$RUNNER_TEMP/ucode-source"
-          target_staging="$(find staging_dir -maxdepth 1 -type d -name 'target-*' -print -quit)"
-          test -n "$target_staging"
-          test -e "$target_staging/usr/lib/libucode.so"
+          target_staging="$(find -L staging_dir -maxdepth 1 -type d -name 'target-*' -print -quit)"
+          if [ -z "$target_staging" ]; then
+            echo "::error::OpenWrt target staging directory not found; staging_dir entries:"
+            ls -la staging_dir
+            exit 1
+          fi
+          if [ ! -e "$target_staging/usr/lib/libucode.so" ]; then
+            echo "::error::libucode.so missing from target staging: $target_staging/usr/lib/"
+            ls -la "$target_staging/usr/lib/" | head -80
+            exit 1
+          fi
           curl --fail --location --retry 3 \
             "https://codeload.github.com/jow-/ucode/tar.gz/${ucode_revision}" \
             --output "$ucode_archive"
