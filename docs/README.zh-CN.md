@@ -2,7 +2,7 @@
 
 > OpenWrt App 是面向 Android、iOS、Windows、Linux 与 macOS 的 Flutter 路由器管理客户端。应用直接连接路由器已有的 LuCI ubus/JSON-RPC 与 UCI 接口，不会在路由器上安装自定义守护进程或额外后台服务。
 
-[English README](../README.md) · [架构说明](ARCHITECTURE.md) · [UI 设计说明](UI_DESIGN.md) · [设计系统](DESIGN_SYSTEM.md) · [OpenWrt RPC 说明](OPENWRT_RPC.md)
+[English README](../README.md) · [真实设备验收清单](REAL_DEVICE_TESTING.md) · [架构说明](ARCHITECTURE.md) · [UI 设计说明](UI_DESIGN.md) · [设计系统](DESIGN_SYSTEM.md) · [OpenWrt RPC 说明](OPENWRT_RPC.md)
 
 ## 功能概览
 
@@ -131,3 +131,8 @@ CI 覆盖 Flutter 分析与测试、Android APK/AAB、iOS Simulator、Windows/Li
 - 不要在日志、截图或问题反馈中泄露密码、Cookie 或 ubus session token。
 - 通过 VPN 访问远程路由器，不要直接向公网开放管理端口。
 - 运行时检测可选服务与权限，不把缺失数据伪装成真实状态。
+
+
+## 当前验证状态
+
+最新 CI 已通过 Flutter 静态分析与自动化测试，并完成 Android Release、未签名 iOS Simulator、Windows/Linux/macOS 桌面构建及 LuCI 主题 IPK 构建。**真实 OpenWrt 路由器端到端验收仍待现场测试**，请按[真实设备验收清单](REAL_DEVICE_TESTING.md)逐项验证。真实运行截图尚未提供，不会使用设计稿或模拟图代替；截图目录和命名规则见[截图说明](screenshots/README.md)。

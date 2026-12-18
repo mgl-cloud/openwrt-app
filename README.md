@@ -1,6 +1,6 @@
 # openwrt-app
 
-[English](README.md) · [简体中文文档](docs/README.zh-CN.md)
+[English](README.md) · [简体中文文档](docs/README.zh-CN.md) · [Real-device test checklist](docs/REAL_DEVICE_TESTING.md)
 
 A cross-platform Flutter client for managing OpenWrt routers on Android, iOS, Windows, Linux and macOS.
 
@@ -65,3 +65,8 @@ The repository also contains packages/luci-theme-openwrt-app, a CSS-first LuCI t
 - Never log passwords, cookies, or ubus session tokens.
 - Do not expose router administration endpoints directly to the public internet; use a VPN for remote access.
 - Treat router capabilities as runtime-detected rather than assuming every OpenWrt build exposes the same services.
+
+
+## Verification status
+
+The latest CI run passed automated tests and builds for Android, unsigned iOS Simulator, Windows, Linux, macOS, and the LuCI theme IPK. Real-router end-to-end acceptance is still pending; see the [real-device test checklist](docs/REAL_DEVICE_TESTING.md). Genuine runtime screenshots are intentionally not fabricated; capture instructions are in [docs/screenshots](docs/screenshots/README.md).
