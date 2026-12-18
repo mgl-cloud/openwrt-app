@@ -67,7 +67,7 @@ jobs:
           # Feed packages must be indexed and installed by scripts/feeds; merely
           # copying into package/ or package/feeds/ does not create build targets.
           printf '\nsrc-link openwrt_app %s/packages\n' "$GITHUB_WORKSPACE" >> feeds.conf
-          ./scripts/feeds update openwrt-app
+          ./scripts/feeds update openwrt_app
           ./scripts/feeds install -p openwrt_app luci-theme-openwrt-app
           test -f package/feeds/openwrt_app/luci-theme-openwrt-app/Makefile
           make defconfig
