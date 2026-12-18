@@ -69,12 +69,14 @@ jobs:
             printf '%s\n' "src-link openwrt_app $GITHUB_WORKSPACE/packages" >> feeds.conf.default
           fi
 
-          # Update only the feeds required by this theme. Installing every package
-          # from the rolling packages feed imports unrelated Kconfig symbols and
-          # can introduce recursive dependencies into a release SDK.
-          ./scripts/feeds update luci openwrt_app
-          ./scripts/feeds install -p luci luci-base luci-theme-bootstrap
-          ./scripts/feeds install -p openwrt_app luci-theme-openwrt-app
+          # Update the SDK's matching release feeds. The LuCI packages depend on
+          # runtime and host tools supplied by the packages feed.
+          ./scripts/feeds update packages luci openwrt_app
+
+          # Install only this theme's dependency closure, not every package in
+          # either feed. -d recursively installs declared package dependencies.
+          ./scripts/feeds install -d -p luci luci-base luci-theme-bootstrap
+          ./scripts/feeds install -d -p openwrt_app luci-theme-openwrt-app
 
           test -f feeds/luci/luci.mk
           test -f package/feeds/openwrt_app/luci-theme-openwrt-app/Makefile
