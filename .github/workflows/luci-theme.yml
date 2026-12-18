@@ -77,11 +77,18 @@ jobs:
           test -f package/feeds/openwrt_app/luci-theme-openwrt-app/Makefile
 
           make defconfig
+
+          # LuCI 25.12 uses the ucode HTTP binding; the legacy Lua binding is not
+          # required by this theme and triggers an unnecessary lua.h build dependency.
+          sed -i '/^CONFIG_PACKAGE_liblucihttp-lua=/d; /^# CONFIG_PACKAGE_liblucihttp-lua is not set$/d' .config
+          printf '%s\\n' '# CONFIG_PACKAGE_liblucihttp-lua is not set' >> .config
+
           grep -q '^CONFIG_PACKAGE_luci-theme-openwrt-app=' .config || true
           sed -i '/^CONFIG_PACKAGE_luci-theme-openwrt-app=/d' .config
           printf '%s\n' 'CONFIG_PACKAGE_luci-theme-openwrt-app=m' >> .config
           make defconfig
           grep -Fqx 'CONFIG_PACKAGE_luci-theme-openwrt-app=m' .config
+          grep -Fqx '# CONFIG_PACKAGE_liblucihttp-lua is not set' .config
 
           make package/feeds/openwrt_app/luci-theme-openwrt-app/compile V=s
 
