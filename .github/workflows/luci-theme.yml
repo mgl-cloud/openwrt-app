@@ -176,6 +176,18 @@ jobs:
           grep -Fq 'cmake_minimum_required(VERSION 3.5)' "$cmake_apps_file"
 
           make package/libs/libjson-c/host/compile V=s
+
+          # The SDK's target build uses a separate source tree from hostpkg.
+          # Prepare it explicitly and apply the same compatibility fix there;
+          # patching only hostpkg leaves target CMake configuration unchanged.
+          make package/libs/libjson-c/prepare V=s
+          jsonc_target_source="$(find build_dir/target-* -maxdepth 1 -type d -name 'json-c-*' -print -quit)"
+          test -n "$jsonc_target_source"
+          cmake_apps_file="$jsonc_target_source/apps/CMakeLists.txt"
+          test -f "$cmake_apps_file"
+          sed -i '/^[[:space:]]*cmake_minimum_required(/c\cmake_minimum_required(VERSION 3.5)' "$cmake_apps_file"
+          grep -Fq 'cmake_minimum_required(VERSION 3.5)' "$cmake_apps_file"
+
           make package/libs/libjson-c/compile V=s
           test -f "$target_staging/usr/include/json-c/json.h"
 
