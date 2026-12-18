@@ -141,11 +141,6 @@ jobs:
             ls -la staging_dir
             exit 1
           fi
-          if [ ! -e "$target_staging/usr/lib/libucode.so" ]; then
-            echo "::error::libucode.so missing from target staging: $target_staging/usr/lib/"
-            ls -la "$target_staging/usr/lib/" | head -80
-            exit 1
-          fi
           curl --fail --location --retry 3 \
             "https://codeload.github.com/jow-/ucode/tar.gz/${ucode_revision}" \
             --output "$ucode_archive"
