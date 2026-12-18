@@ -1,10 +1,17 @@
 #
-# OpenWrt App theme package; visual layer only.
+# OpenWrt App LuCI theme package.
 #
 include $(TOPDIR)/rules.mk
 
+# Pin the package identity: feed indexing evaluates this Makefile through a
+# feed symlink, where CURDIR may not reliably identify the source directory.
+PKG_NAME:=luci-theme-openwrt-app
+LUCI_NAME:=luci-theme-openwrt-app
+LUCI_TYPE:=theme
+
 LUCI_TITLE:=OpenWrt App Theme
 LUCI_DEPENDS:=+luci-base +luci-theme-bootstrap
+LUCI_PKGARCH:=all
 PKG_LICENSE:=Apache-2.0
 
 define Package/luci-theme-openwrt-app/postinst
@@ -38,3 +45,5 @@ exit 0
 endef
 
 include $(TOPDIR)/feeds/luci/luci.mk
+
+# call BuildPackage - OpenWrt buildroot signature
