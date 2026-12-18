@@ -71,7 +71,23 @@ jobs:
 
           # Update the SDK's matching release feeds. The LuCI packages depend on
           # runtime and host tools supplied by the packages feed.
-          ./scripts/feeds update packages luci openwrt_app
+          update_feed() {
+            feed="$1"
+            echo "::group::Update OpenWrt feed: $feed"
+            if ./scripts/feeds update "$feed"; then
+              echo "Feed update succeeded: $feed"
+              echo "::endgroup::"
+            else
+              rc="$?"
+              echo "::error::Feed update failed: $feed (exit $rc)"
+              echo "::endgroup::"
+              exit "$rc"
+            fi
+          }
+
+          update_feed packages
+          update_feed luci
+          update_feed openwrt_app
 
           # Avoid scripts/feeds install here: it recursively resolves runtime
           # dependencies and fails on core SDK packages such as lua. The SDK
