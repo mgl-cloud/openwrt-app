@@ -4,6 +4,10 @@
 
 [English README](../README.md) · [真实设备验收清单](REAL_DEVICE_TESTING.md) · [架构说明](ARCHITECTURE.md) · [UI 设计说明](UI_DESIGN.md) · [设计系统](DESIGN_SYSTEM.md) · [OpenWrt RPC 说明](OPENWRT_RPC.md)
 
+## LuCI 主题安装包格式
+
+CI 同时提供旧版 `opkg` 系统使用的 `.ipk`，以及通过 OpenWrt 25.12.6 对应 SDK 原生构建的 `.apk`。OpenWrt 25.12 使用 `apk` 时必须下载名称为 `luci-theme-openwrt-app-apk-openwrt-25.12` 的 APK 产物；**不能把 IPK 改名为 APK，也不能混用两种格式**。
+
 ## 功能概览
 
 | 模块 | 功能 |

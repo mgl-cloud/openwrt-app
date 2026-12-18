@@ -11,7 +11,7 @@ This checklist is the hand-off boundary between CI validation and testing on a r
 - Build artifacts are attached to that run. They expire according to GitHub Actions artifact retention; download and keep the files before expiry.
 - Android APK/AAB and desktop packages are release-mode CI builds, but are not signed with the owner's production signing identities.
 - iOS output is an unsigned Simulator build, not an installable iPhone IPA.
-- LuCI output is an opkg IPK. OpenWrt systems using apk package management need a matching SDK/buildroot build.
+- LuCI outputs: a legacy IPK for opkg-based releases and a native APK built with the OpenWrt 25.12.6 MediaTek Filogic SDK for apk-based systems. Use the APK on OpenWrt 25.12; do not rename an IPK to `.apk`.
 
 Record the exact router model, hardware revision, OpenWrt version/revision, installed LuCI/rpcd packages, app platform/version, and test date with every test report.
 
@@ -91,7 +91,13 @@ Record the exact router model, hardware revision, OpenWrt version/revision, inst
 
 ## LuCI theme acceptance
 
-Install the IPK on a disposable/recoverable opkg-based OpenWrt test system:
+For OpenWrt 25.12 (apk package manager), download the `luci-theme-openwrt-app-apk-openwrt-25.12` Actions artifact and upload its `.apk` file through LuCI Software. The equivalent shell command for a locally uploaded package is:
+
+```sh
+apk add --allow-untrusted /tmp/luci-theme-openwrt-app-*.apk
+```
+
+Do **not** upload the legacy `.ipk` artifact to an OpenWrt 25.12 system. For older opkg-based releases, use the IPK artifact:
 
 ```sh
 opkg install /tmp/luci-theme-openwrt-app_0.1.0-1_all.ipk
@@ -106,6 +112,10 @@ opkg install /tmp/luci-theme-openwrt-app_0.1.0-1_all.ipk
 - [ ] Remove the theme and verify LuCI remains accessible.
 
 ```sh
+# apk-based OpenWrt 25.12
+apk del luci-theme-openwrt-app
+
+# opkg-based older releases
 opkg remove luci-theme-openwrt-app
 ```
 
@@ -127,7 +137,8 @@ Attach genuine runtime screenshots under `docs/screenshots/mobile/`, `docs/scree
 - [x] Android release-mode APK/AAB build completed.
 - [x] Unsigned iOS Simulator build completed.
 - [x] Windows, Linux, and macOS desktop builds completed.
-- [x] LuCI theme IPK build and package-script checks completed.
+- [x] Legacy LuCI theme IPK build and package-script checks completed.
+- [ ] Native OpenWrt 25.12 APK build and package validation — pending CI.
 - [ ] Real OpenWrt router end-to-end acceptance — pending owner testing.
 - [ ] Real iOS device signing/installation — pending Apple signing credentials.
 - [ ] Production Android signing — pending owner signing credentials.

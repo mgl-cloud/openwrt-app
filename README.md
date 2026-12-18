@@ -6,6 +6,8 @@ A cross-platform Flutter client for managing OpenWrt routers on Android, iOS, Wi
 
 ## Current capabilities
 
+The LuCI theme is packaged separately: CI provides a legacy IPK for opkg-based releases and a native OpenWrt 25.12 APK built with the matching SDK for apk-based releases. Never rename an IPK to `.apk`.
+
 The app connects directly to an OpenWrt router through its existing ubus/JSON-RPC and UCI interfaces. It does not install a custom daemon or backend on the router.
 
 - Router profiles, authenticated sessions and explicit disconnect
@@ -66,6 +68,10 @@ The repository also contains packages/luci-theme-openwrt-app, a CSS-first LuCI t
 - Do not expose router administration endpoints directly to the public internet; use a VPN for remote access.
 - Treat router capabilities as runtime-detected rather than assuming every OpenWrt build exposes the same services.
 
+
+## LuCI theme package formats
+
+Use the `.apk` artifact named `luci-theme-openwrt-app-apk-openwrt-25.12` on OpenWrt 25.12 systems using `apk`. Use the `.ipk` artifact only on older `opkg`-based releases. The two formats are not interchangeable.
 
 ## Verification status
 
