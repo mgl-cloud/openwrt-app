@@ -59,23 +59,20 @@ jobs:
           mkdir -p openwrt-sdk
           tar --zstd -xf "$archive" --strip-components=1 -C openwrt-sdk
 
-      - name: Register the local LuCI package in the feed
+      - name: Prepare and build the local LuCI package
         run: |
           set -euo pipefail
           cd openwrt-sdk
-          # Keep the SDK's upstream feed definitions. The local package Makefile
-          # includes feeds/luci/luci.mk, so initialize the LuCI feed first.
-          test -f feeds.conf.default
-          cp feeds.conf.default feeds.conf
-          printf '\nsrc-link openwrt_app %s/packages\n' "$GITHUB_WORKSPACE" >> feeds.conf
+          # Build this repository package directly in the SDK package tree.
+          # Its Makefile uses the upstream LuCI build rules from feeds/luci.
           ./scripts/feeds update luci
-          ./scripts/feeds update openwrt_app
           ./scripts/feeds install -p luci luci-base luci-theme-bootstrap
-          ./scripts/feeds install -p openwrt_app luci-theme-openwrt-app
           test -f feeds/luci/luci.mk
-          test -f package/feeds/openwrt_app/luci-theme-openwrt-app/Makefile
+          mkdir -p package/luci-theme-openwrt-app
+          cp -a "$GITHUB_WORKSPACE/packages/luci-theme-openwrt-app/." package/luci-theme-openwrt-app/
+          test -f package/luci-theme-openwrt-app/Makefile
           make defconfig
-          make package/feeds/openwrt_app/luci-theme-openwrt-app/compile V=s
+          make package/luci-theme-openwrt-app/compile V=s
 
       - name: Collect and validate APK
         run: |
