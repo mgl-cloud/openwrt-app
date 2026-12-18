@@ -160,7 +160,13 @@ jobs:
           curl --fail --location --retry 3 \
             https://raw.githubusercontent.com/openwrt/openwrt/v25.12.6/package/libs/libjson-c/Makefile \
             --output "$jsonc_dir/Makefile"
-          grep -q '^PKG_VERSION:=0.18
+          test -s "$jsonc_dir/Makefile"
+          grep -Fq "PKG_VERSION:=0.18" "$jsonc_dir/Makefile"
+          make package/libs/libjson-c/host/compile V=s
+          make package/libs/libjson-c/compile V=s
+          test -f "$target_staging/usr/include/json-c/json.h"
+
+          make package/feeds/openwrt_app/luci-theme-openwrt-app/compile V=s
 
       - name: Collect and validate APK
         run: |
