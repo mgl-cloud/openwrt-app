@@ -73,20 +73,25 @@ jobs:
           # runtime and host tools supplied by the packages feed.
           ./scripts/feeds update packages luci openwrt_app
 
-          # Register only the packages needed by luci.mk and this theme.
-          # Do not recursively install runtime dependencies into the SDK.
-          ./scripts/feeds install -p packages lua csstidy luasrcdiet
-          ./scripts/feeds install -p luci luci-base
-          ./scripts/feeds install -p openwrt_app luci-theme-openwrt-app
+          # Avoid scripts/feeds install here: it recursively resolves runtime
+          # dependencies and fails on core SDK packages such as lua. The SDK
+          # already contains core packages; expose only the feed sources needed
+          # by luci.mk and this theme through package/feeds symlinks.
+          install_feed_package() {
+            feed="$1"
+            package="$2"
+            source_dir="$(find "feeds/$feed" -mindepth 2 -maxdepth 2 -type d -name "$package" -print -quit)"
+            test -n "$source_dir"
+            mkdir -p "package/feeds/$feed"
+            ln -s "$GITHUB_WORKSPACE/openwrt-sdk/$source_dir" "package/feeds/$feed/$package"
+          }
 
           test -f feeds/luci/luci.mk
-          test -f package/feeds/packages/lua/Makefile
-          test -f package/feeds/luci/luci-base/Makefile
-          test -f package/feeds/openwrt_app/luci-theme-openwrt-app/Makefile
+          install_feed_package packages csstidy
+          install_feed_package packages luasrcdiet
+          install_feed_package luci luci-base
+          install_feed_package openwrt_app luci-theme-openwrt-app
 
-          # The SDK package target builds the theme directly. Do not force a
-          # package selection into .config: LuCI theme symbols are generated
-          # as tristates by feeds and can be normalized away by defconfig.
           make defconfig
 
           # The matching ucode headers are staged from the pinned OpenWrt source.
