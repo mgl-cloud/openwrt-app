@@ -64,9 +64,10 @@ jobs:
           set -euo pipefail
           cd openwrt-sdk
           ./scripts/feeds update luci
-          mkdir -p package/feeds/luci
-          ln -s "$GITHUB_WORKSPACE/packages/luci-theme-openwrt-app" \
-            package/feeds/luci/luci-theme-openwrt-app
+          mkdir -p feeds/luci/themes
+          cp -a "$GITHUB_WORKSPACE/packages/luci-theme-openwrt-app" \
+            feeds/luci/themes/luci-theme-openwrt-app
+          ./scripts/feeds install -p luci luci-theme-openwrt-app
           make defconfig
           make package/feeds/luci/luci-theme-openwrt-app/compile V=s
 
