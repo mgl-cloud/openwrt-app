@@ -162,6 +162,19 @@ jobs:
             --output "$jsonc_dir/Makefile"
           test -s "$jsonc_dir/Makefile"
           grep -Fq "PKG_VERSION:=0.18" "$jsonc_dir/Makefile"
+
+          # CMake 4.x rejects json-c's legacy minimum-version declaration in
+          # apps/CMakeLists.txt. Prepare the host source, then raise that
+          # subdirectory's minimum to 3.5 (the compatibility floor required by
+          # current CMake); keep the patch local to this disposable SDK build.
+          make package/libs/libjson-c/host/prepare V=s
+          jsonc_host_source="$(find build_dir/hostpkg -maxdepth 1 -type d -name 'json-c-*' -print -quit)"
+          test -n "$jsonc_host_source"
+          cmake_apps_file="$jsonc_host_source/apps/CMakeLists.txt"
+          test -f "$cmake_apps_file"
+          sed -i '/^[[:space:]]*cmake_minimum_required(/c\cmake_minimum_required(VERSION 3.5)' "$cmake_apps_file"
+          grep -Fq 'cmake_minimum_required(VERSION 3.5)' "$cmake_apps_file"
+
           make package/libs/libjson-c/host/compile V=s
           make package/libs/libjson-c/compile V=s
           test -f "$target_staging/usr/include/json-c/json.h"
