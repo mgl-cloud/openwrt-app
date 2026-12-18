@@ -80,16 +80,19 @@ jobs:
           install_feed_package() {
             feed="$1"
             package="$2"
-            source_dir="$(find "feeds/$feed" -mindepth 2 -maxdepth 2 -type d -name "$package" -print -quit)"
+            source_dir="$(find "feeds/$feed" -type d -name "$package" -print -quit)"
             test -n "$source_dir"
             mkdir -p "package/feeds/$feed"
             ln -s "$GITHUB_WORKSPACE/openwrt-sdk/$source_dir" "package/feeds/$feed/$package"
           }
 
           test -f feeds/luci/luci.mk
-          install_feed_package packages csstidy
+          # These packages live in different feed subdirectories; locate them
+          # recursively rather than assuming a fixed category depth.
+          install_feed_package luci csstidy
           install_feed_package packages luasrcdiet
           install_feed_package luci luci-base
+          install_feed_package luci luci-theme-bootstrap
           install_feed_package openwrt_app luci-theme-openwrt-app
 
           make defconfig
