@@ -98,13 +98,15 @@ jobs:
             package="$2"
             destination="package/feeds/$feed/$package"
             echo "::group::Register SDK package: $feed/$package"
-            source_dir="$(find "feeds/$feed" -type d -name "$package" -print -quit)"
+            source_dir="$(find -L "feeds/$feed" -type d -name "$package" -print -quit)"
             if [ -z "$source_dir" ]; then
               echo "::error::Package directory not found: feeds/$feed/$package"
               echo "::endgroup::"
               return 1
             fi
+            source_path="$(realpath "$source_dir")"
             echo "Source: $source_dir"
+            echo "Resolved source: $source_path"
             echo "Destination: $destination"
             mkdir -p "package/feeds/$feed"
             if [ -e "$destination" ] || [ -L "$destination" ]; then
@@ -113,7 +115,7 @@ jobs:
               echo "::endgroup::"
               return 1
             fi
-            ln -s "$GITHUB_WORKSPACE/openwrt-sdk/$source_dir" "$destination"
+            ln -s "$source_path" "$destination"
             echo "Registered: $(readlink "$destination")"
             echo "::endgroup::"
           }
