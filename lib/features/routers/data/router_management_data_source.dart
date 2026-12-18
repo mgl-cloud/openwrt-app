@@ -482,7 +482,9 @@ class RouterManagementDataSource {
     );
     final persisted = await loadSections(sessionId, config);
     final current = persisted.where((item) => item.name == section);
-    if (current.isEmpty) throw StateError('Section disappeared during rollback');
+    if (current.isEmpty) {
+      throw StateError('Section disappeared during rollback');
+    }
     for (final option in managedOptions) {
       if (current.first.options.containsKey(option) &&
           !originalOptions.containsKey(option)) {
