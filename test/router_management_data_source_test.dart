@@ -42,7 +42,7 @@ void main() {
         gateway: '192.168.1.254', dns: ['1.1.1.1', '2606:4700:4700::1111'],
       );
       expect(rpc.calls.map((c) => c.method),
-        ['get', 'set', 'commit', 'reload_config']);
+        ['get', 'delete', 'set', 'commit', 'reload_config']);
     });
 
     test('rejects malformed IP before making an RPC call', () async {
@@ -139,7 +139,7 @@ void main() {
       expect(values['peerdns'], '0');
       expect(values['dns'], ['1.1.1.1', '2606:4700:4700::1111']);
       expect(rpc.calls.map((call) => call.method), [
-        'get', 'delete', 'delete', 'delete', 'set', 'commit', 'reload_config',
+        'get', 'delete', 'delete', 'delete', 'delete', 'set', 'commit', 'reload_config',
       ]);
       expect(
         rpc.calls.where((call) => call.method == 'delete')
