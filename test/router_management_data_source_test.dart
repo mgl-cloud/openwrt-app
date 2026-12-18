@@ -144,7 +144,7 @@ void main() {
       expect(
         rpc.calls.where((call) => call.method == 'delete')
             .map((call) => call.args['option']).toSet(),
-        {'ipaddr', 'netmask', 'gateway'},
+        {'proto', 'ipaddr', 'netmask', 'gateway'},
       );
     });
 
