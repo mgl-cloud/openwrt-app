@@ -81,7 +81,7 @@ jobs:
           # LuCI 25.12 uses the ucode HTTP binding; the legacy Lua binding is not
           # required by this theme and triggers an unnecessary lua.h build dependency.
           sed -i '/^CONFIG_PACKAGE_liblucihttp-lua=/d; /^# CONFIG_PACKAGE_liblucihttp-lua is not set$/d' .config
-          printf '%s\\n' '# CONFIG_PACKAGE_liblucihttp-lua is not set' >> .config
+          printf '%s\n' '# CONFIG_PACKAGE_liblucihttp-lua is not set' >> .config
 
           grep -q '^CONFIG_PACKAGE_luci-theme-openwrt-app=' .config || true
           sed -i '/^CONFIG_PACKAGE_luci-theme-openwrt-app=/d' .config
@@ -90,11 +90,24 @@ jobs:
           grep -Fqx 'CONFIG_PACKAGE_luci-theme-openwrt-app=m' .config
           grep -Fqx '# CONFIG_PACKAGE_liblucihttp-lua is not set' .config
 
-          # lucihttp's ucode binding includes <ucode/module.h>. The SDK must first
-          # build ucode and run Build/InstallDev to stage its public headers.
-          make package/utils/ucode/compile V=s
-          ucode_header="$(find staging_dir/target-* -path '*/usr/include/ucode/module.h' -print -quit)"
-          test -n "$ucode_header"
+          # The SDK omits OpenWrt's core package/utils/ucode build recipe.
+          # Stage headers from the exact ucode revision pinned by OpenWrt 25.12.
+          ucode_revision="85922056ef7abeace3cca3ab28bc1ac2d88e31b1"
+          ucode_archive="$RUNNER_TEMP/ucode-${ucode_revision}.tar.gz"
+          ucode_source="$RUNNER_TEMP/ucode-source"
+          target_staging="$(find staging_dir -maxdepth 1 -type d -name 'target-*' -print -quit)"
+          test -n "$target_staging"
+          test -e "$target_staging/usr/lib/libucode.so"
+
+          curl --fail --location --retry 3 \
+            "https://codeload.github.com/jow-/ucode/tar.gz/${ucode_revision}" \
+            --output "$ucode_archive"
+          mkdir -p "$ucode_source" "$target_staging/usr/include/ucode"
+          tar -xzf "$ucode_archive" --strip-components=1 -C "$ucode_source"
+          test -f "$ucode_source/include/ucode/module.h"
+          find "$ucode_source/include/ucode" -maxdepth 1 -type f -name '*.h' \
+            -exec install -m 0644 {} "$target_staging/usr/include/ucode/" \;
+          test -f "$target_staging/usr/include/ucode/module.h"
 
           make package/feeds/openwrt_app/luci-theme-openwrt-app/compile V=s
 
