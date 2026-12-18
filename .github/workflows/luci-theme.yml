@@ -90,6 +90,12 @@ jobs:
           grep -Fqx 'CONFIG_PACKAGE_luci-theme-openwrt-app=m' .config
           grep -Fqx '# CONFIG_PACKAGE_liblucihttp-lua is not set' .config
 
+          # lucihttp's ucode binding includes <ucode/module.h>. The SDK must first
+          # build ucode and run Build/InstallDev to stage its public headers.
+          make package/utils/ucode/compile V=s
+          ucode_header="$(find staging_dir/target-* -path '*/usr/include/ucode/module.h' -print -quit)"
+          test -n "$ucode_header"
+
           make package/feeds/openwrt_app/luci-theme-openwrt-app/compile V=s
 
       - name: Collect and validate APK
