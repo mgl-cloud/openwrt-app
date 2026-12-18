@@ -66,12 +66,12 @@ jobs:
           # Register this repository's package as a proper local OpenWrt feed.
           # Feed packages must be indexed and installed by scripts/feeds; merely
           # copying into package/ or package/feeds/ does not create build targets.
-          printf '\nsrc-link openwrt-app %s/packages\n' "$GITHUB_WORKSPACE" >> feeds.conf
+          printf '\nsrc-link openwrt_app %s/packages\n' "$GITHUB_WORKSPACE" >> feeds.conf
           ./scripts/feeds update openwrt-app
-          ./scripts/feeds install -p openwrt-app luci-theme-openwrt-app
-          test -f package/feeds/openwrt-app/luci-theme-openwrt-app/Makefile
+          ./scripts/feeds install -p openwrt_app luci-theme-openwrt-app
+          test -f package/feeds/openwrt_app/luci-theme-openwrt-app/Makefile
           make defconfig
-          make package/feeds/openwrt-app/luci-theme-openwrt-app/compile V=s
+          make package/feeds/openwrt_app/luci-theme-openwrt-app/compile V=s
 
       - name: Collect and validate APK
         run: |
