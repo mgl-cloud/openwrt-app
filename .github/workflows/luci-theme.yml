@@ -69,8 +69,10 @@ jobs:
             printf '%s\n' "src-link openwrt_app $GITHUB_WORKSPACE/packages" >> feeds.conf.default
           fi
 
-          ./scripts/feeds update luci openwrt_app
-          ./scripts/feeds install -p luci luci-base luci-theme-bootstrap
+          # The theme's LuCI dependencies span both the luci and packages feeds.
+          # Install their complete package indexes before running Kconfig.
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
           ./scripts/feeds install -p openwrt_app luci-theme-openwrt-app
 
           test -f feeds/luci/luci.mk
@@ -90,15 +92,13 @@ jobs:
           grep -Fqx 'CONFIG_PACKAGE_luci-theme-openwrt-app=m' .config
           grep -Fqx '# CONFIG_PACKAGE_liblucihttp-lua is not set' .config
 
-          # The SDK omits OpenWrt's core package/utils/ucode build recipe.
-          # Stage headers from the exact ucode revision pinned by OpenWrt 25.12.
+          # The matching ucode headers are staged from the pinned OpenWrt source.
           ucode_revision="85922056ef7abeace3cca3ab28bc1ac2d88e31b1"
           ucode_archive="$RUNNER_TEMP/ucode-${ucode_revision}.tar.gz"
           ucode_source="$RUNNER_TEMP/ucode-source"
           target_staging="$(find staging_dir -maxdepth 1 -type d -name 'target-*' -print -quit)"
           test -n "$target_staging"
           test -e "$target_staging/usr/lib/libucode.so"
-
           curl --fail --location --retry 3 \
             "https://codeload.github.com/jow-/ucode/tar.gz/${ucode_revision}" \
             --output "$ucode_archive"
