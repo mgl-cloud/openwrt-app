@@ -69,10 +69,11 @@ jobs:
             printf '%s\n' "src-link openwrt_app $GITHUB_WORKSPACE/packages" >> feeds.conf.default
           fi
 
-          # The theme's LuCI dependencies span both the luci and packages feeds.
-          # Install their complete package indexes before running Kconfig.
-          ./scripts/feeds update -a
-          ./scripts/feeds install -a
+          # Update only the feeds required by this theme. Installing every package
+          # from the rolling packages feed imports unrelated Kconfig symbols and
+          # can introduce recursive dependencies into a release SDK.
+          ./scripts/feeds update luci openwrt_app
+          ./scripts/feeds install -p luci luci-base luci-theme-bootstrap
           ./scripts/feeds install -p openwrt_app luci-theme-openwrt-app
 
           test -f feeds/luci/luci.mk
