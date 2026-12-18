@@ -75,21 +75,19 @@ jobs:
 
           # Register only the packages needed by luci.mk and this theme.
           # Do not recursively install runtime dependencies into the SDK.
+          ./scripts/feeds install -p packages lua csstidy luasrcdiet
           ./scripts/feeds install -p luci luci-base
-          ./scripts/feeds install -p packages csstidy luasrcdiet
           ./scripts/feeds install -p openwrt_app luci-theme-openwrt-app
 
           test -f feeds/luci/luci.mk
+          test -f package/feeds/packages/lua/Makefile
+          test -f package/feeds/luci/luci-base/Makefile
           test -f package/feeds/openwrt_app/luci-theme-openwrt-app/Makefile
 
+          # The SDK package target builds the theme directly. Do not force a
+          # package selection into .config: LuCI theme symbols are generated
+          # as tristates by feeds and can be normalized away by defconfig.
           make defconfig
-
-          # This LuCI theme is architecture-independent; its Kconfig entry is
-          # boolean in this SDK, so select it as y rather than the invalid m.
-          sed -i '/^CONFIG_PACKAGE_luci-theme-openwrt-app=/d' .config
-          printf '%s\n' 'CONFIG_PACKAGE_luci-theme-openwrt-app=y' >> .config
-          make defconfig
-          grep -Fqx 'CONFIG_PACKAGE_luci-theme-openwrt-app=y' .config
 
           # The matching ucode headers are staged from the pinned OpenWrt source.
           ucode_revision="85922056ef7abeace3cca3ab28bc1ac2d88e31b1"
