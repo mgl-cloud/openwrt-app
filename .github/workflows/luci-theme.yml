@@ -71,11 +71,12 @@ jobs:
           mkdir -p package/luci-theme-openwrt-app
           cp -a "$GITHUB_WORKSPACE/packages/luci-theme-openwrt-app/." package/luci-theme-openwrt-app/
           test -f package/luci-theme-openwrt-app/Makefile
-          # SDK package targets are generated only for selected packages.
-          grep -q '^CONFIG_PACKAGE_luci-theme-openwrt-app=' .config || \
-            printf '%s\n' 'CONFIG_PACKAGE_luci-theme-openwrt-app=m' >> .config
           make defconfig
-          grep -q '^CONFIG_PACKAGE_luci-theme-openwrt-app=m
+          sed -i '/^CONFIG_PACKAGE_luci-theme-openwrt-app=/d' .config
+          printf '%s\n' 'CONFIG_PACKAGE_luci-theme-openwrt-app=m' >> .config
+          make defconfig
+          grep -Fqx 'CONFIG_PACKAGE_luci-theme-openwrt-app=m' .config
+          make package/luci-theme-openwrt-app/compile V=s
 
       - name: Collect and validate APK
         run: |
