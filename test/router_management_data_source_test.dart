@@ -169,6 +169,33 @@ void main() {
       expect(rpc.calls.map((call) => call.method), ['set', 'commit', 'reload_config']);
     });
 
+    test('updates firewall enabled state without replacing other UCI options', () async {
+      final rpc = _Rpc((method, args) => const {});
+      await RouterManagementDataSource(rpc).saveSection(
+        sessionId: 'sid',
+        config: 'firewall',
+        section: 'cfg01',
+        values: {'enabled': '0'},
+        reloadFirewall: true,
+      );
+      expect(rpc.calls.map((call) => call.method), ['set', 'commit', 'reload_config']);
+      expect(rpc.calls.first.args['values'], {'enabled': '0'});
+    });
+
+    test('rejects invalid firewall enabled values before RPC', () async {
+      final rpc = _Rpc((method, args) => const {});
+      await expectLater(
+        RouterManagementDataSource(rpc).saveSection(
+          sessionId: 'sid',
+          config: 'firewall',
+          section: 'cfg01',
+          values: {'enabled': 'yes'},
+        ),
+        throwsArgumentError,
+      );
+      expect(rpc.calls, isEmpty);
+    });
+
     test('updates DHCP pool and lease settings in one commit and reload', () async {
       final rpc = _Rpc((method, args) {
         if (method == 'get') {

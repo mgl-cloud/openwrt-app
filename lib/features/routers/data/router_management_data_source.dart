@@ -534,7 +534,7 @@ class RouterManagementDataSource {
       throw ArgumentError('Only firewall rules and port forwards are supported');
     }
     final allowed = type == 'rule'
-        ? {'name', 'src', 'dest', 'proto', 'target', 'dest_port'}
+        ? {'name', 'src', 'dest', 'proto', 'target', 'dest_port', 'enabled'}
         : {
             'name',
             'src',
@@ -544,9 +544,14 @@ class RouterManagementDataSource {
             'src_dport',
             'dest_ip',
             'dest_port',
+            'enabled',
           };
     if (values.keys.any((key) => !allowed.contains(key))) {
       throw ArgumentError('Unsupported firewall option');
+    }
+    final enabled = values['enabled'];
+    if (enabled != null && enabled != '0' && enabled != '1' && enabled != 0 && enabled != 1 && enabled != false && enabled != true) {
+      throw ArgumentError('Firewall enabled must be a boolean or 0/1');
     }
     final name = values['name']?.toString() ?? '';
     if (name.isNotEmpty &&

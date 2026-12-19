@@ -115,7 +115,7 @@ class RouterManagementScreen extends ConsumerWidget {
         _header(context, 'WireGuard & SQM', Icons.extension_outlined),
         WrtCard(child: Column(children: [
           _service('WireGuard', state.wireguardSections.length),
-          for (final iface in state.overview!.interfaces.where((item) => item.protocol == 'wireguard'))
+          for (final iface in (state.overview?.interfaces ?? const []).where((item) => item.protocol == 'wireguard'))
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(iface.name),
@@ -278,23 +278,47 @@ class RouterManagementScreen extends ConsumerWidget {
           title: Text(items[i].options['name']?.toString().isNotEmpty == true
             ? items[i].options['name'].toString() : items[i].name),
           subtitle: Text('${items[i].options['src']?.toString() ?? 'any'} → ${items[i].options['dest']?.toString() ?? 'any'} · ${items[i].options['proto']?.toString() ?? 'all'}'),
-          onTap: () => _editFirewall(context, ref, items[i].type, items[i]),
-          trailing: IconButton(icon: const Icon(Icons.delete_outline),
-            onPressed: () async {
-              final yes = await showDialog<bool>(context: context, builder: (ctx) =>
-                AlertDialog(title: const Text('Delete firewall entry?'),
-                  content: Text('Delete ${items[i].name}?'),
-                  actions: [
-                    TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-                    FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
-                  ]));
-              if (yes == true && context.mounted) {
-                final message = await _controller(ref).removeFirewallEntry(items[i]);
-                if (message != null && context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
-                }
-              }
-            }),
+          onTap: state.busy ? null : () => _editFirewall(context, ref, items[i].type, items[i]),
+          trailing: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 0,
+            children: [
+              Switch(
+                value: items[i].options['enabled'] != '0' &&
+                    items[i].options['enabled'] != 0 &&
+                    items[i].options['enabled'] != false,
+                onChanged: state.busy ? null : (enabled) async {
+                  final message = await _controller(ref).saveFirewallEntry(
+                    existing: items[i],
+                    type: items[i].type,
+                    values: {'enabled': enabled ? '1' : '0'},
+                  );
+                  if (message != null && context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+                  }
+                },
+              ),
+              IconButton(
+                tooltip: 'Delete firewall entry',
+                icon: const Icon(Icons.delete_outline),
+                onPressed: state.busy ? null : () async {
+                  final yes = await showDialog<bool>(context: context, builder: (ctx) =>
+                    AlertDialog(title: const Text('Delete firewall entry?'),
+                      content: Text('Delete ${items[i].name}?'),
+                      actions: [
+                        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+                        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
+                      ]));
+                  if (yes == true && context.mounted) {
+                    final message = await _controller(ref).removeFirewallEntry(items[i]);
+                    if (message != null && context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+                    }
+                  }
+                },
+              ),
+            ],
+          ),
         ),
       ],
     ]));
