@@ -53,6 +53,8 @@ def generate_css() -> str:
         f'  --os-card-gap: 16px;',
         f'  --os-card-padding: {TOKENS["spacing"]["card"]}px;',
         '  --os-sidebar-width: 240px;',
+        '  --os-motion-fast: 120ms ease-out;',
+        '  --os-motion-enter: 240ms cubic-bezier(.2, 0, 0, 1);',
         f'  --os-primary: {jade["light"]};',
         '  --os-on-primary: #FFFFFF;',
         '  --os-secondary: #0F766E;',
