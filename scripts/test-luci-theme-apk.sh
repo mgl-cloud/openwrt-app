@@ -70,8 +70,11 @@ done
 grep -qx '/etc/uci-defaults/99-luci-theme-openwrt-app' "$PAYLOAD/lib/apk/packages/luci-theme-openwrt-app.list" \
   || fail "file list does not contain the uci-defaults script (default_postinst would not run it)"
 css="$PAYLOAD/www/luci-static/openwrt-app/cascade.css"
-grep -Fq ':root[data-darkmode="true"]' "$css" || fail "dark-mode selector missing"
-grep -Fq -- '--wrt-accent: var(--wrt-accent-jade-dark);' "$css" || fail "dark accent token missing"
+tokens="$PAYLOAD/www/luci-static/openwrt-app/tokens.css"
+grep -Fq '/luci-static/openwrt-app/tokens.css' "$css" || fail "design tokens stylesheet is not loaded"
+grep -Fq ':root[data-darkmode="true"]' "$tokens" || fail "dark-mode token set missing"
+grep -Fq -- '--os-background: #141820;' "$tokens" || fail "Obsidian Signal dark surface token missing"
+grep -Fq -- '--os-primary: #34D399;' "$tokens" || fail "Obsidian Signal dark jade token missing"
 ok "payload files, uci-defaults registration, dark-mode tokens"
 
 # 4. Lifecycle in a chroot (the on-device code path: IPKG_INSTROOT unset).
@@ -121,7 +124,7 @@ default_postinst() {
 FN
 fi
 
-run() { $SUDO chroot "$R" /bin/sh "/tmp/$1" "0.1.0-r1"; }
+run() { $SUDO chroot "$R" /bin/sh "/tmp/$1" "0.1.0-r2"; }
 uget() { $SUDO chroot "$R" /bin/uci -q get "$1" 2>/dev/null || true; }
 for s in post-install post-upgrade pre-deinstall post-deinstall; do
   $SUDO cp "$WORK/$s" "$R/tmp/$s"; done

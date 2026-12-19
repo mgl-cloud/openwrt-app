@@ -29,10 +29,13 @@ test -f "$WORK/data/www/luci-static/openwrt-app/cascade.css"
 test -f "$WORK/data/www/luci-static/openwrt-app/tokens.css"
 test -f "$WORK/data/etc/uci-defaults/99-luci-theme-openwrt-app"
 
-# Assert the dark theme uses the dark accent token, not the light default.
+# Assert the Obsidian Signal token sheet is loaded and contains both palettes.
 THEME_CSS="$WORK/data/www/luci-static/openwrt-app/cascade.css"
-grep -Fq ':root[data-darkmode="true"]' "$THEME_CSS"
-grep -Fq -- '--wrt-accent: var(--wrt-accent-jade-dark);' "$THEME_CSS"
+TOKENS_CSS="$WORK/data/www/luci-static/openwrt-app/tokens.css"
+grep -Fq '/luci-static/openwrt-app/tokens.css' "$THEME_CSS"
+grep -Fq ':root[data-darkmode="true"]' "$TOKENS_CSS"
+grep -Fq -- '--os-background: #141820;' "$TOKENS_CSS"
+grep -Fq -- '--os-primary: #34D399;' "$TOKENS_CSS"
 
 sh -n "$WORK/control/postinst"
 sh -n "$WORK/control/prerm"

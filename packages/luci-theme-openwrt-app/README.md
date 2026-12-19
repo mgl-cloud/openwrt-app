@@ -1,64 +1,60 @@
 # luci-theme-openwrt-app
 
-A CSS-first LuCI theme package for OpenWrt (IPK for opkg-based releases, APK for OpenWrt 25.12+). It reuses the upstream LuCI Bootstrap header/footer templates and menu JavaScript, then applies the shared WrtPulse design tokens.
+**Obsidian Signal** is the visual theme for the existing OpenWrt LuCI interface. It is a presentation-layer package: upstream LuCI controllers, menu definitions, forms, ACLs, ubus RPC calls, UCI configuration behavior and save/apply workflows remain responsible for all router operations.
 
-This package changes presentation only. It does not replace LuCI controllers, menu definitions, forms, ACLs, ubus RPC endpoints, UCI behavior, or install a router-side daemon.
+The visual source of truth is the supplied Obsidian Signal design system:
+- Dark Graphite and Light Porcelain palettes, with system preference support.
+- Emerald Jade connectivity and primary-action accents; amber telemetry cues.
+- Plus Jakarta Sans for interface typography and JetBrains Mono for network identifiers and telemetry.
+- 240px desktop navigation rail and responsive mobile bottom navigation.
+- Borderless tonal surfaces, 16–20px cards, 12px controls and a 4px/8px spacing rhythm.
 
-## Build
+The theme does not install a router-side daemon, replace LuCI with a separate dashboard, or change network/security configuration.
+
+## Build and verify
 
 From the repository root:
 
-~~~sh
+```sh
+python3 scripts/generate_design_tokens.py
 bash scripts/build-luci-theme-ipk.sh
-bash scripts/test-luci-theme-ipk.sh dist/luci-theme-openwrt-app_0.1.0-1_all.ipk
-~~~
+bash scripts/test-luci-theme-ipk.sh
+```
 
-The IPK targets OpenWrt releases using opkg. For an SDK or full buildroot (including apk-based branches), copy this package into the LuCI feed and build it with the matching OpenWrt tree:
+For OpenWrt 25.12+ (apk-tools v3 / ADB format):
 
-~~~sh
-cp -a packages/luci-theme-openwrt-app /path/to/openwrt/feeds/luci/themes/
-make package/feeds/luci/luci-theme-openwrt-app/compile V=s
-~~~
+```sh
+export APK_BIN="$(scripts/install-apk-tools.sh)"
+bash scripts/build-luci-theme-apk.sh
+bash scripts/test-luci-theme-apk.sh
+```
 
-Use the SDK/buildroot matching the router release and target. The repository's standalone IPK builder is intended for opkg-based releases.
+For SDK/buildroot builds, copy `packages/luci-theme-openwrt-app` into the LuCI feed and compile it with the SDK matching the router's OpenWrt release and target.
 
 ## Install
 
-Copy the IPK to the router, then run:
+For opkg-based releases:
 
-~~~sh
-opkg install /tmp/luci-theme-openwrt-app_0.1.0-1_all.ipk
-~~~
+```sh
+opkg install /tmp/luci-theme-openwrt-app_0.1.0-2_all.ipk
+```
 
-The package registers and activates **OpenWrt App**. It depends on luci-theme-bootstrap for the base CSS and existing LuCI assets.
+For OpenWrt 25.12+ test builds:
 
-## Switch and uninstall
+```sh
+apk add --allow-untrusted /tmp/luci-theme-openwrt-app-0.1.0-r2.apk
+```
 
-To switch themes, use LuCI → System → System → Language and Style (wording varies by LuCI version), then select the desired theme.
+The package registers and activates **OpenWrt App**. The package continues to depend on `luci-theme-bootstrap` for LuCI's upstream base assets and compatibility layer.
 
-When uninstalling, if OpenWrt App is active the package restores the Bootstrap theme before removing its theme registration:
+## Theme selection and removal
 
-~~~sh
-opkg remove luci-theme-openwrt-app
-~~~
+Use LuCI → System → System → Language and Style to select OpenWrt App or another installed theme. Removing this package restores Bootstrap if OpenWrt App is currently active; another active theme is left untouched.
 
-No network, firewall, DHCP, system, or authentication configuration is changed by the theme.
+## Fonts and offline operation
 
-## OpenWrt 25.12+ (apk)
+Plus Jakarta Sans and JetBrains Mono are requested from Google Fonts, matching the supplied HTML design references. System font fallbacks are included; if the router/browser has no external connectivity, the theme remains usable with local fallback fonts.
 
-OpenWrt 25.12 replaced opkg with apk-tools v3, whose packages use the ADB format (not a tarball, not an IPK). Build the `noarch` package without an SDK; the theme is static files only:
+## Compatibility boundary
 
-~~~sh
-export APK_BIN="$(scripts/install-apk-tools.sh)"   # builds apk-tools 3.0.5, the version OpenWrt 25.12.6 ships
-bash scripts/build-luci-theme-apk.sh                # -> dist/luci-theme-openwrt-app-0.1.0-r1.apk
-bash scripts/test-luci-theme-apk.sh                 # format, metadata, payload, install/remove lifecycle
-~~~
-
-Install on the router (an unsigned test build needs `--allow-untrusted`; signed releases do not):
-
-~~~sh
-apk add --allow-untrusted /tmp/luci-theme-openwrt-app-0.1.0-r1.apk
-apk del luci-theme-openwrt-app
-~~~
-
-The version comes from `PKG_VERSION` / `PKG_RELEASE` in this package's Makefile. The Makefile also remains valid for building inside an OpenWrt SDK or buildroot (`make package/feeds/luci/luci-theme-openwrt-app/compile`).
+This package changes the LuCI presentation only. Every existing LuCI page remains rendered by its upstream controller and view. Visual differences between individual pages may remain where upstream pages use specialized widgets or third-party styles; those are handled as compatibility work without replacing their underlying behavior.
