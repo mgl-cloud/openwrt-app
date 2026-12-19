@@ -76,3 +76,14 @@
   table, .table { min-width: 560px; }
   footer { margin: 12px 0 0; padding: 14px 16px; }
 }
+
+@media screen and (max-width:854px){
+ html,body{width:100%;max-width:100%;overflow-x:clip}
+ #maincontent.container{width:100%!important;max-width:100%!important;min-width:0;margin:0;overflow-x:clip}
+ #maincontent .cbi-map,#maincontent .cbi-section,#maincontent .cbi-section-node{width:100%;min-width:0}
+ #maincontent .ifacebox{min-width:min(145px,100%)}
+ #maincontent .cbi-value,#maincontent .cbi-value-title,#maincontent .cbi-value-field{max-width:100%}
+ #maincontent .table-responsive{width:100%;max-width:100%;overflow-x:auto}
+ #maincontent table{min-width:520px}
+ .os-sidebar-bottom{display:none}
+}

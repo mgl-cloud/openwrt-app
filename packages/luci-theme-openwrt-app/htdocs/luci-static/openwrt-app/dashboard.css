@@ -1,0 +1,21 @@
+/* Obsidian Signal dashboard adaptation for real LuCI status data. */
+#maincontent{color:var(--os-text)}
+#maincontent .cbi-section{padding:20px 22px;margin:0 0 18px;border:0;border-radius:var(--os-radius-xl);background:var(--os-card);color:var(--os-text);box-shadow:none}
+#maincontent .cbi-section>h3,#maincontent .cbi-section>h4,#maincontent .cbi-section>legend{margin:0 0 14px;padding:0 0 12px;border:0;color:var(--os-text);font-size:17px;font-weight:700}
+#maincontent .table,#maincontent table{width:100%;border:0;border-collapse:separate;border-spacing:0 3px;background:transparent}
+#maincontent .table td,#maincontent .table th,#maincontent table td,#maincontent table th{border:0!important}
+#maincontent .table tbody td,#maincontent table tbody td{padding:10px 12px;background:transparent;vertical-align:middle}
+#maincontent .table tbody td:first-child,#maincontent table tbody td:first-child{color:var(--os-muted);font-weight:500}
+#maincontent .table tbody td:last-child,#maincontent table tbody td:last-child{color:var(--os-text);font-family:var(--os-mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#maincontent .ifacebox{display:inline-flex;flex-direction:column;min-width:150px;max-width:100%;margin:6px 10px 6px 0;padding:0;overflow:hidden;border:0;border-radius:var(--os-radius-lg);background:var(--os-surface-low);box-shadow:none}
+#maincontent .ifacebox-head{padding:10px 14px;border:0;background:var(--os-surface-mid);color:var(--os-text);font-weight:700}
+#maincontent .ifacebox-body{padding:12px 14px;border:0;color:var(--os-muted)}
+#maincontent .ifacebadge,#maincontent .ifacebadge-active,#maincontent .ifacebadge-inactive{border:0;border-radius:var(--os-radius-md);background:var(--os-card)}
+#maincontent .ifacebadge-active{color:var(--os-success)}
+#maincontent .ifacebadge-inactive{color:var(--os-muted)}
+#maincontent .cbi-progressbar,#maincontent .progress{height:8px;border:0;border-radius:var(--os-radius-full);background:var(--os-surface-mid);box-shadow:none}
+#maincontent .cbi-progressbar div,#maincontent .progress .bar{border:0;border-radius:inherit;background:var(--os-primary)}
+#maincontent .cbi-section table td,#maincontent .cbi-section table th{overflow-wrap:anywhere}
+#maincontent .cbi-value,#maincontent .cbi-value-field,#maincontent .cbi-value-title{min-width:0;max-width:100%}
+#maincontent .alert-message{border:0;border-radius:var(--os-radius-lg);box-shadow:none}
+@media(min-width:1100px){#maincontent .cbi-section,#maincontent .cbi-map{padding:22px 24px}}

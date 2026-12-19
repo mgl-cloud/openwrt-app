@@ -9,7 +9,7 @@
 	import { getuid, getspnam } from 'luci.core';
 
 	const boardinfo = ubus.call('system', 'board') ?? {};
-	const darkpref = (theme == 'bootstrap-dark' ? 'true' : (theme == 'bootstrap-light' ? 'false' : null));
+	const darkpref = (theme == 'bootstrap-light' ? 'false' : 'true');
 
 	http.prepare_content('text/html; charset=UTF-8');
 -%}
@@ -49,7 +49,25 @@
 		<header>
 			<a class="brand" href="/" title="{{ striptags(boardinfo.hostname ?? 'Router') }}">{{ _('Router') }}</a>
 			<ul class="nav" id="topmenu" style="display:none"></ul>
-			<div id="indicators" class="pull-right"></div>
+			<div class="os-sidebar-bottom">
+				<button id="os-theme-toggle" type="button" aria-label="{{ _('Toggle color theme') }}"><span class="os-theme-icon" aria-hidden="true">◐</span><span>{{ _('Appearance') }}</span></button>
+				<div id="indicators" class="pull-right"></div>
+			</div>
+			<script>
+			(function() {
+				var root = document.documentElement, key = 'openwrt-app-color-scheme';
+				try { var saved = localStorage.getItem(key); if (saved === 'dark' || saved === 'light') root.setAttribute('data-darkmode', saved === 'dark' ? 'true' : 'false'); } catch (e) {}
+				document.addEventListener('DOMContentLoaded', function() {
+					var button = document.getElementById('os-theme-toggle');
+					if (!button) return;
+					button.addEventListener('click', function() {
+						var dark = root.getAttribute('data-darkmode') !== 'true';
+						root.setAttribute('data-darkmode', dark ? 'true' : 'false');
+						try { localStorage.setItem(key, dark ? 'dark' : 'light'); } catch (e) {}
+					});
+				});
+			})();
+			</script>
 		</header>
 
 		<div id="maincontent" class="container">

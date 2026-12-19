@@ -3,6 +3,7 @@
  */
 @import url('/luci-static/bootstrap/cascade.css');
 @import url('/luci-static/openwrt-app/tokens.css');
+@import url('/luci-static/openwrt-app/dashboard.css');
 @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
 :root { font-family: var(--os-font); }
@@ -321,3 +322,18 @@ footer {
   background: transparent;
 }
 footer a { color: var(--os-muted); }
+
+/* Obsidian Signal: constrain Bootstrap's legacy fixed-width descendants. */
+html,body{width:100%;max-width:100%;overflow-x:clip}
+*,*::before,*::after{box-sizing:border-box}
+#maincontent.container{width:calc(100% - var(--os-sidebar-width))!important;max-width:none!important;min-width:0;overflow-x:clip}
+#maincontent>* ,#maincontent .cbi-map,#maincontent .cbi-section,#maincontent .cbi-section-node{min-width:0;max-width:100%}
+#maincontent .cbi-map{width:100%}
+#maincontent img,#maincontent svg,#maincontent canvas{max-width:100%}
+#maincontent pre{max-width:100%;overflow-x:auto}
+#maincontent .table-responsive{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+#maincontent table{max-width:100%}
+.os-sidebar-bottom{margin-top:auto;display:flex;flex-direction:column;gap:10px}
+#os-theme-toggle{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;padding:0 13px;border:0;border-radius:var(--os-radius-md);background:var(--os-surface-low);color:var(--os-muted);font:600 13px var(--os-font);text-align:left;cursor:pointer}
+#os-theme-toggle:hover{background:var(--os-accent-soft);color:var(--os-primary)}
+.os-theme-icon{font-size:18px;color:var(--os-primary)}
