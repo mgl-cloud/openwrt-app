@@ -11,7 +11,7 @@
 # Environment:
 #   APK_BIN       apk-tools 3.x binary (default: `apk` from PATH)
 #   PKG_VERSION   upstream version        (default: read from package Makefile, else 0.1.0)
-#   PKG_RELEASE   package release number  (default: 1)
+#   PKG_RELEASE   package release number  (default: read from package Makefile, else 1)
 #   SOURCE_DATE_EPOCH  reproducible build timestamp (default: last git commit)
 set -euo pipefail
 
@@ -33,6 +33,7 @@ command -v "$APK_BIN" >/dev/null 2>&1 || [ -x "$APK_BIN" ] || {
   echo "apk-tools v3 is required (OpenWrt 25.12 uses the ADB format; Alpine/Debian apk 2.x cannot build it)." >&2
   "$APK_BIN" --version >&2 || true; exit 1; }
 
+PKG_RELEASE="${PKG_RELEASE:-$(sed -n 's/^PKG_RELEASE:=//p' "$SRC/Makefile" | head -n1)}"
 PKG_RELEASE="${PKG_RELEASE:-1}"
 if [ -z "${PKG_VERSION:-}" ]; then
   PKG_VERSION="$(sed -n 's/^PKG_VERSION:=//p' "$SRC/Makefile" | head -n1)"
