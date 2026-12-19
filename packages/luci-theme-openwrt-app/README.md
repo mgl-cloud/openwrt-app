@@ -36,13 +36,13 @@ For SDK/buildroot builds, copy `packages/luci-theme-openwrt-app` into the LuCI f
 For opkg-based releases:
 
 ```sh
-opkg install /tmp/luci-theme-openwrt-app_0.1.0-1_all.ipk
+opkg install /tmp/luci-theme-openwrt-app_0.1.0-2_all.ipk
 ```
 
 For OpenWrt 25.12+ test builds:
 
 ```sh
-apk add --allow-untrusted /tmp/luci-theme-openwrt-app-0.1.0-r1.apk
+apk add --allow-untrusted /tmp/luci-theme-openwrt-app-0.1.0-r2.apk
 ```
 
 The package registers and activates **OpenWrt App**. The package continues to depend on `luci-theme-bootstrap` for LuCI's upstream base assets and compatibility layer.
