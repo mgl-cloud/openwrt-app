@@ -8,7 +8,7 @@ include $(TOPDIR)/rules.mk
 PKG_NAME:=luci-theme-openwrt-app
 LUCI_NAME:=luci-theme-openwrt-app
 PKG_VERSION:=0.1.0
-PKG_RELEASE:=1
+PKG_RELEASE:=2
 LUCI_TYPE:=theme
 
 LUCI_TITLE:=OpenWrt App Theme
