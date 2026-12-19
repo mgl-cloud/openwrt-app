@@ -124,7 +124,7 @@ default_postinst() {
 FN
 fi
 
-run() { $SUDO chroot "$R" /bin/sh "/tmp/$1" "0.1.0-r1"; }
+run() { $SUDO chroot "$R" /bin/sh "/tmp/$1" "0.1.0-r2"; }
 uget() { $SUDO chroot "$R" /bin/uci -q get "$1" 2>/dev/null || true; }
 for s in post-install post-upgrade pre-deinstall post-deinstall; do
   $SUDO cp "$WORK/$s" "$R/tmp/$s"; done
