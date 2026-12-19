@@ -1,19 +1,78 @@
+/* Obsidian Signal mobile layout: compact header, native LuCI content,
+ * and a fixed bottom navigation rail populated by menu-bootstrap. */
 @media screen and (max-width: 854px) {
-  #maincontent {
-    padding-left: 12px;
-    padding-right: 12px;
+  :root { --os-sidebar-width: 0px; --os-page-gutter: 16px; --os-card-padding: 16px; }
+  body { padding-bottom: 76px; }
+  header {
+    position: sticky;
+    inset: auto;
+    width: 100%;
+    min-height: 58px;
+    height: 58px;
+    padding: 8px 16px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--os-card);
   }
-
-  .cbi-map,
-  .cbi-section,
-  .cbi-section-node {
-    border-radius: 14px;
+  header .brand { min-height: 40px; padding: 0; font-size: 17px; }
+  header .brand::before { width: 9px; height: 9px; margin-right: 9px; }
+  #topmenu {
+    position: fixed;
+    z-index: 1100;
+    inset: auto 0 0;
+    display: flex !important;
+    flex-direction: row;
+    justify-content: space-around;
+    align-items: stretch;
+    gap: 2px;
+    height: 66px;
+    margin: 0;
+    padding: 7px 8px max(7px, env(safe-area-inset-bottom));
+    overflow-x: auto;
+    overflow-y: hidden;
+    background: var(--os-card);
+    box-shadow: 0 -8px 28px rgba(15,23,42,.08);
   }
-
-  header .brand {
-    max-width: 55vw;
-    overflow: hidden;
-    text-overflow: ellipsis;
+  #topmenu > li { flex: 1 0 auto; min-width: 58px; }
+  #topmenu > li > a, #topmenu > li > span, #topmenu .dropdown-toggle {
+    justify-content: center;
+    min-height: 48px;
+    padding: 0 9px;
+    font-size: 11px;
     white-space: nowrap;
   }
+  #topmenu .dropdown-menu { display: none !important; }
+  #indicators { display: none !important; }
+  #maincontent.container {
+    width: auto;
+    margin: 0;
+    padding: 22px 16px 20px;
+  }
+  #tabmenu {
+    display: flex !important;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin: 0 0 18px;
+    padding: 4px;
+    white-space: nowrap;
+  }
+  #tabmenu a { flex: 0 0 auto; min-height: 34px; padding: 0 12px; }
+  h1, .page-title { font-size: 24px; }
+  h2 { font-size: 19px; }
+  .cbi-map { padding: 16px; margin-bottom: 14px; }
+  .cbi-section, .cbi-section-node { padding: 14px; margin-bottom: 14px; }
+  .cbi-page-actions {
+    position: static;
+    flex-wrap: wrap;
+    justify-content: stretch;
+    padding: 12px !important;
+  }
+  .cbi-page-actions .btn, .cbi-page-actions button { flex: 1 1 auto; }
+  .cbi-value { padding: 7px 0; }
+  .cbi-value-title, .cbi-value-field { max-width: 100%; }
+  .table-responsive { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table, .table { min-width: 560px; }
+  footer { margin: 12px 0 0; padding: 14px 16px; }
 }
