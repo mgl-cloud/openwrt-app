@@ -70,7 +70,7 @@ jobs:
         run: scripts/build-luci-theme-apk.sh -o dist/base
 
       - name: Verify apk (format, metadata, payload, install/remove lifecycle)
-        run: scripts/test-luci-theme-apk.sh
+        run: scripts/test-luci-theme-apk.sh dist/base/luci-theme-openwrt-app-*.apk
 
       - name: Sign and index (only when OPENWRT_APK_PRIVATE_KEY is configured)
         id: sign
