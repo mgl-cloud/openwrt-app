@@ -7,6 +7,8 @@ include $(TOPDIR)/rules.mk
 # feed symlink, where CURDIR may not reliably identify the source directory.
 PKG_NAME:=luci-theme-openwrt-app
 LUCI_NAME:=luci-theme-openwrt-app
+PKG_VERSION:=0.1.0
+PKG_RELEASE:=1
 LUCI_TYPE:=theme
 
 LUCI_TITLE:=OpenWrt App Theme
@@ -25,7 +27,8 @@ endef
 
 define Package/luci-theme-openwrt-app/prerm
 #!/bin/sh
-[ "$$1" = "remove" ] || exit 0
+# opkg passes "remove"/"upgrade"; apk passes a version and only runs this on removal.
+[ "$$1" = "upgrade" ] && exit 0
 [ -n "$${IPKG_INSTROOT}" ] && exit 0
 current="$$(uci -q get luci.main.mediaurlbase 2>/dev/null || true)"
 if [ "$$current" = "/luci-static/openwrt-app" ]; then
@@ -37,7 +40,8 @@ endef
 
 define Package/luci-theme-openwrt-app/postrm
 #!/bin/sh
-[ "$$1" = "remove" ] || exit 0
+# opkg passes "remove"/"upgrade"; apk passes a version and only runs this on removal.
+[ "$$1" = "upgrade" ] && exit 0
 [ -n "$${IPKG_INSTROOT}" ] && exit 0
 uci -q delete luci.themes.OpenWrtApp
 uci commit luci

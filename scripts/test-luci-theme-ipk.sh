@@ -5,7 +5,7 @@ ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 if [ "$#" -gt 0 ]; then
   PACKAGE="$1"
 else
-  PACKAGE="$ROOT/dist/luci-theme-openwrt-app_0.1.0-1_all.ipk"
+  PACKAGE="$(ls "$ROOT"/dist/luci-theme-openwrt-app_*_all.ipk | head -n1)"
 fi
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT HUP INT TERM

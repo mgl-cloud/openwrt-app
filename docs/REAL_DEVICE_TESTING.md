@@ -11,7 +11,7 @@ This checklist is the hand-off boundary between CI validation and testing on a r
 - Build artifacts are attached to that run. They expire according to GitHub Actions artifact retention; download and keep the files before expiry.
 - Android APK/AAB and desktop packages are release-mode CI builds, but are not signed with the owner's production signing identities.
 - iOS output is an unsigned Simulator build, not an installable iPhone IPA.
-- LuCI outputs: a legacy IPK for opkg-based releases and a native APK built with the OpenWrt 25.12.6 MediaTek Filogic SDK for apk-based systems. Use the APK on OpenWrt 25.12; do not rename an IPK to `.apk`.
+- LuCI outputs: a legacy IPK for opkg-based releases and a native `noarch` APK (apk-tools v3) for apk-based systems. Use the APK on OpenWrt 25.12; do not rename an IPK to `.apk`.
 
 Record the exact router model, hardware revision, OpenWrt version/revision, installed LuCI/rpcd packages, app platform/version, and test date with every test report.
 
@@ -91,7 +91,7 @@ Record the exact router model, hardware revision, OpenWrt version/revision, inst
 
 ## LuCI theme acceptance
 
-For OpenWrt 25.12 (apk package manager), download the `luci-theme-openwrt-app-apk-openwrt-25.12` Actions artifact and upload its `.apk` file through LuCI Software. The equivalent shell command for a locally uploaded package is:
+For OpenWrt 25.12 (apk package manager), download the `luci-theme-openwrt-app-apk-25.12` Actions artifact and upload its `.apk` file through LuCI Software. The equivalent shell command for a locally uploaded package is:
 
 ```sh
 apk add --allow-untrusted /tmp/luci-theme-openwrt-app-*.apk
@@ -138,7 +138,7 @@ Attach genuine runtime screenshots under `docs/screenshots/mobile/`, `docs/scree
 - [x] Unsigned iOS Simulator build completed.
 - [x] Windows, Linux, and macOS desktop builds completed.
 - [x] Legacy LuCI theme IPK build and package-script checks completed.
-- [ ] Native OpenWrt 25.12 APK build and package validation — pending CI.
+- [x] Native OpenWrt 25.12 APK build, signature/index and install/remove lifecycle validation (apk-tools 3.0.5).
 - [ ] Real OpenWrt router end-to-end acceptance — pending owner testing.
 - [ ] Real iOS device signing/installation — pending Apple signing credentials.
 - [ ] Production Android signing — pending owner signing credentials.

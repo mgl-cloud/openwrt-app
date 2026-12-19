@@ -6,7 +6,7 @@ A cross-platform Flutter client for managing OpenWrt routers on Android, iOS, Wi
 
 ## Current capabilities
 
-The LuCI theme is packaged separately: CI provides a legacy IPK for opkg-based releases and a native OpenWrt 25.12 APK built with the matching SDK for apk-based releases. Never rename an IPK to `.apk`.
+The LuCI theme is packaged separately: CI provides a legacy IPK for opkg-based releases and a native OpenWrt 25.12 APK (apk-tools v3 format, built without an SDK) for apk-based releases. Never rename an IPK to `.apk`.
 
 The app connects directly to an OpenWrt router through its existing ubus/JSON-RPC and UCI interfaces. It does not install a custom daemon or backend on the router.
 
@@ -58,7 +58,7 @@ Windows builds require Visual Studio with the Desktop development with C++ workl
 
 ## LuCI theme package
 
-The repository also contains packages/luci-theme-openwrt-app, a CSS-first LuCI theme package. It reuses the stock LuCI Bootstrap templates and menu behavior; it does not add a router daemon, custom backend, or new permissions. Build the opkg package with scripts/build-luci-theme-ipk.sh. Installation and removal instructions are in the package README.
+The repository also contains packages/luci-theme-openwrt-app, a CSS-first LuCI theme package. It reuses the stock LuCI Bootstrap templates and menu behavior; it does not add a router daemon, custom backend, or new permissions. Build the apk package with scripts/build-luci-theme-apk.sh (needs apk-tools v3; scripts/install-apk-tools.sh builds it) and the opkg package with scripts/build-luci-theme-ipk.sh. Installation and removal instructions are in the package README.
 
 ## Security
 
@@ -71,7 +71,7 @@ The repository also contains packages/luci-theme-openwrt-app, a CSS-first LuCI t
 
 ## LuCI theme package formats
 
-Use the `.apk` artifact named `luci-theme-openwrt-app-apk-openwrt-25.12` on OpenWrt 25.12 systems using `apk`. Use the `.ipk` artifact only on older `opkg`-based releases. The two formats are not interchangeable.
+Use the `.apk` artifact named `luci-theme-openwrt-app-apk-25.12` on OpenWrt 25.12 systems using `apk`. Use the `.ipk` artifact only on older `opkg`-based releases. The two formats are not interchangeable.
 
 ## Verification status
 

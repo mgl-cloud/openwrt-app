@@ -6,7 +6,7 @@
 
 ## LuCI 主题安装包格式
 
-CI 同时提供旧版 `opkg` 系统使用的 `.ipk`，以及通过 OpenWrt 25.12.6 对应 SDK 原生构建的 `.apk`。OpenWrt 25.12 使用 `apk` 时必须下载名称为 `luci-theme-openwrt-app-apk-openwrt-25.12` 的 APK 产物；**不能把 IPK 改名为 APK，也不能混用两种格式**。
+CI 同时提供旧版 `opkg` 系统使用的 `.ipk`，以及原生 apk-tools v3 格式的 `.apk`（无需 OpenWrt SDK，由 `scripts/build-luci-theme-apk.sh` 直接打包）。OpenWrt 25.12 使用 `apk` 时必须下载名称为 `luci-theme-openwrt-app-apk-25.12` 的 APK 产物；**不能把 IPK 改名为 APK，也不能混用两种格式**。
 
 ## 功能概览
 
@@ -93,7 +93,14 @@ opkg install /tmp/luci-theme-openwrt-app_0.1.0-1_all.ipk
 opkg remove luci-theme-openwrt-app
 ```
 
-此 IPK 面向 opkg 版本；apk 软件包管理的 OpenWrt 分支应使用匹配版本的 SDK/buildroot 编译同一主题 Makefile。
+此 IPK 面向 opkg 版本。OpenWrt 25.12 及之后的 apk 版本请使用 APK：
+
+```bash
+APK_BIN="$(scripts/install-apk-tools.sh)" bash scripts/build-luci-theme-apk.sh   # 需要 meson、ninja、libssl-dev、zlib1g-dev、libzstd-dev
+APK_BIN=... bash scripts/test-luci-theme-apk.sh
+```
+
+安装：`apk add --allow-untrusted /tmp/luci-theme-openwrt-app-*.apk`（仅未签名的 CI 测试包需要 `--allow-untrusted`）。
 
 ## 截图放置位置
 

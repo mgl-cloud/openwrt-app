@@ -1,18 +1,32 @@
 name: LuCI Theme APK
 
+# Builds luci-theme-openwrt-app as a native OpenWrt 25.12+ apk (apk-tools v3).
+# The theme is static files only, so no OpenWrt SDK / toolchain is needed: the
+# package is assembled with `apk mkpkg` (see scripts/build-luci-theme-apk.sh),
+# which produces the same metadata the OpenWrt buildroot generates for an
+# `all`-architecture package. A build takes about a minute.
+
 on:
   push:
     branches: [main]
     paths:
       - 'packages/luci-theme-openwrt-app/**'
+      - 'scripts/build-luci-theme-apk.sh'
+      - 'scripts/build-luci-theme-ipk.sh'
+      - 'scripts/test-luci-theme-ipk.sh'
       - 'scripts/test-luci-theme-apk.sh'
+      - 'scripts/install-apk-tools.sh'
       - 'scripts/generate_design_tokens.py'
       - '.github/workflows/luci-theme.yml'
   pull_request:
     branches: [main]
     paths:
       - 'packages/luci-theme-openwrt-app/**'
+      - 'scripts/build-luci-theme-apk.sh'
+      - 'scripts/build-luci-theme-ipk.sh'
+      - 'scripts/test-luci-theme-ipk.sh'
       - 'scripts/test-luci-theme-apk.sh'
+      - 'scripts/install-apk-tools.sh'
       - 'scripts/generate_design_tokens.py'
       - '.github/workflows/luci-theme.yml'
   workflow_dispatch:
@@ -26,243 +40,109 @@ concurrency:
 
 jobs:
   build:
-    name: Build and verify OpenWrt 25.12.6 APK
+    name: Build and verify apk (OpenWrt 25.12+)
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 20
     outputs:
       signed: ${{ steps.sign.outputs.signed }}
       version: ${{ steps.sign.outputs.version }}
-      arch: ${{ steps.sign.outputs.arch }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Cache OpenWrt SDK archive
+      - name: Install apk-tools build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            meson ninja-build pkg-config libssl-dev zlib1g-dev libzstd-dev
+
+      # Pinned to the apk-tools revision OpenWrt 25.12.6 ships (v3.0.5).
+      - name: Cache apk-tools
         uses: actions/cache@v5
         with:
-          path: ~/.cache/openwrt-sdk
-          key: openwrt-sdk-25.12.6-mediatek-filogic-gcc-14.3.0-v2
+          path: ~/.cache/apk-tools-b5a31c0d
+          key: apk-tools-b5a31c0d-${{ runner.os }}-${{ runner.arch }}-v1
 
-      - name: Install SDK extraction tools
-        run: sudo apt-get update && sudo apt-get install -y zstd
+      - name: Build apk-tools v3
+        run: echo "APK_BIN=$(scripts/install-apk-tools.sh)" >> "$GITHUB_ENV"
 
-      - name: Download or restore OpenWrt SDK
-        run: |
-          set -euo pipefail
-          mkdir -p "$HOME/.cache/openwrt-sdk"
-          archive="$HOME/.cache/openwrt-sdk/openwrt-sdk-25.12.6-mediatek-filogic.tar.zst"
-          if [ ! -s "$archive" ]; then
-            curl --fail --location --retry 3 \
-              https://downloads.openwrt.org/releases/25.12.6/targets/mediatek/filogic/openwrt-sdk-25.12.6-mediatek-filogic_gcc-14.3.0_musl.Linux-x86_64.tar.zst \
-              --output "$archive"
-          fi
-          mkdir -p openwrt-sdk
-          tar --zstd -xf "$archive" --strip-components=1 -C openwrt-sdk
+      - name: Build apk
+        run: scripts/build-luci-theme-apk.sh -o dist/base
 
-      - name: Register local feed and build the LuCI package
-        run: |
-          set -euo pipefail
-          cd openwrt-sdk
+      - name: Verify apk (format, metadata, payload, install/remove lifecycle)
+        run: scripts/test-luci-theme-apk.sh
 
-          # Register this repository's packages directory as a real SDK feed.
-          if ! grep -Eq '^[[:space:]]*src-link[[:space:]]+openwrt_app[[:space:]]' feeds.conf.default; then
-            printf '%s\n' "src-link openwrt_app $GITHUB_WORKSPACE/packages" >> feeds.conf.default
-          fi
-
-          # Update the SDK's matching release feeds. The LuCI packages depend on
-          # runtime and host tools supplied by the packages feed.
-          update_feed() {
-            feed="$1"
-            echo "::group::Update OpenWrt feed: $feed"
-            if ./scripts/feeds update "$feed"; then
-              echo "Feed update succeeded: $feed"
-              echo "::endgroup::"
-            else
-              rc="$?"
-              echo "::error::Feed update failed: $feed (exit $rc)"
-              echo "::endgroup::"
-              exit "$rc"
-            fi
-          }
-
-          update_feed packages
-          update_feed luci
-          update_feed openwrt_app
-
-          # Avoid scripts/feeds install here: it recursively resolves runtime
-          # dependencies and fails on core SDK packages such as lua. The SDK
-          # already contains core packages; expose only the feed sources needed
-          # by luci.mk and this theme through package/feeds symlinks.
-          install_feed_package() {
-            feed="$1"
-            package="$2"
-            destination="package/feeds/$feed/$package"
-            echo "::group::Register SDK package: $feed/$package"
-            source_dir="$(find -L "feeds/$feed" -type d -name "$package" -print -quit)"
-            if [ -z "$source_dir" ]; then
-              echo "::error::Package directory not found: feeds/$feed/$package"
-              echo "::endgroup::"
-              return 1
-            fi
-            source_path="$(realpath "$source_dir")"
-            echo "Source: $source_dir"
-            echo "Resolved source: $source_path"
-            echo "Destination: $destination"
-            mkdir -p "package/feeds/$feed"
-            if [ -e "$destination" ] || [ -L "$destination" ]; then
-              echo "::error::SDK package destination already exists: $destination"
-              ls -ld "$destination"
-              echo "::endgroup::"
-              return 1
-            fi
-            ln -s "$source_path" "$destination"
-            echo "Registered: $(readlink "$destination")"
-            echo "::endgroup::"
-          }
-
-          test -f feeds/luci/luci.mk
-          # These packages live in different feed subdirectories; locate them
-          # recursively rather than assuming a fixed category depth.
-          install_feed_package luci csstidy
-          install_feed_package packages luasrcdiet
-          install_feed_package luci luci-base
-          install_feed_package luci luci-theme-bootstrap
-          install_feed_package openwrt_app luci-theme-openwrt-app
-
-          make defconfig
-
-          # The matching ucode headers are staged from the pinned OpenWrt source.
-          ucode_revision="85922056ef7abeace3cca3ab28bc1ac2d88e31b1"
-          ucode_archive="$RUNNER_TEMP/ucode-${ucode_revision}.tar.gz"
-          ucode_source="$RUNNER_TEMP/ucode-source"
-          target_staging="$(find -L staging_dir -maxdepth 1 -type d -name 'target-*' -print -quit)"
-          if [ -z "$target_staging" ]; then
-            echo "::error::OpenWrt target staging directory not found; staging_dir entries:"
-            ls -la staging_dir
-            exit 1
-          fi
-          curl --fail --location --retry 3 \
-            "https://codeload.github.com/jow-/ucode/tar.gz/${ucode_revision}" \
-            --output "$ucode_archive"
-          mkdir -p "$ucode_source" "$target_staging/usr/include/ucode"
-          tar -xzf "$ucode_archive" --strip-components=1 -C "$ucode_source"
-          test -f "$ucode_source/include/ucode/module.h"
-          find "$ucode_source/include/ucode" -maxdepth 1 -type f -name '*.h' \
-            -exec install -m 0644 {} "$target_staging/usr/include/ucode/" \;
-          test -f "$target_staging/usr/include/ucode/module.h"
-
-          # libjson-c is an OpenWrt core package, not a packages-feed package.
-          # Restore its Makefile from the exact SDK release tag into the core
-          # package tree, then build both host and target variants. ucode needs
-          # the host variant; luci-base needs the target development headers.
-          jsonc_dir="package/libs/libjson-c"
-          mkdir -p "$jsonc_dir"
-          curl --fail --location --retry 3 \
-            https://raw.githubusercontent.com/openwrt/openwrt/v25.12.6/package/libs/libjson-c/Makefile \
-            --output "$jsonc_dir/Makefile"
-          test -s "$jsonc_dir/Makefile"
-          grep -Fq "PKG_VERSION:=0.18" "$jsonc_dir/Makefile"
-
-          # CMake 4.x rejects json-c's legacy minimum-version declaration in
-          # apps/CMakeLists.txt. Prepare the host source, then raise that
-          # subdirectory's minimum to 3.5 (the compatibility floor required by
-          # current CMake); keep the patch local to this disposable SDK build.
-          make package/libs/libjson-c/host/prepare V=s
-          jsonc_host_source="$(find build_dir/hostpkg -maxdepth 1 -type d -name 'json-c-*' -print -quit)"
-          test -n "$jsonc_host_source"
-          cmake_apps_file="$jsonc_host_source/apps/CMakeLists.txt"
-          test -f "$cmake_apps_file"
-          sed -i '/^[[:space:]]*cmake_minimum_required(/c\cmake_minimum_required(VERSION 3.5)' "$cmake_apps_file"
-          grep -Fq 'cmake_minimum_required(VERSION 3.5)' "$cmake_apps_file"
-
-          make package/libs/libjson-c/host/compile V=s
-
-          # The SDK's target build uses a separate source tree from hostpkg.
-          # Prepare it explicitly and apply the same compatibility fix there;
-          # patching only hostpkg leaves target CMake configuration unchanged.
-          make package/libs/libjson-c/prepare V=s
-          jsonc_target_source="$(find build_dir/target-* -maxdepth 1 -type d -name 'json-c-*' -print -quit)"
-          test -n "$jsonc_target_source"
-          cmake_apps_file="$jsonc_target_source/apps/CMakeLists.txt"
-          test -f "$cmake_apps_file"
-          sed -i '/^[[:space:]]*cmake_minimum_required(/c\cmake_minimum_required(VERSION 3.5)' "$cmake_apps_file"
-          grep -Fq 'cmake_minimum_required(VERSION 3.5)' "$cmake_apps_file"
-
-          make package/libs/libjson-c/compile V=s
-          test -f "$target_staging/usr/include/json-c/json.h"
-
-          make package/feeds/openwrt_app/luci-theme-openwrt-app/compile V=s
-
-      - name: Collect and validate APK
-        run: |
-          set -euo pipefail
-          mkdir -p dist/base
-          find openwrt-sdk/bin/packages -type f \
-            -name 'luci-theme-openwrt-app*.apk' -print -exec cp {} dist/base/ \;
-          package="$(find dist/base -maxdepth 1 -type f -name '*.apk' -print -quit)"
-          test -n "$package"
-          bash scripts/test-luci-theme-apk.sh "$package"
-          test -x openwrt-sdk/staging_dir/host/bin/apk
-
-      - name: Sign packages when an OpenWrt APK key is configured
+      - name: Sign and index (only when OPENWRT_APK_PRIVATE_KEY is configured)
         id: sign
         env:
           OPENWRT_APK_PRIVATE_KEY: ${{ secrets.OPENWRT_APK_PRIVATE_KEY }}
         run: |
           set -euo pipefail
-          apk_tool="$GITHUB_WORKSPACE/openwrt-sdk/staging_dir/host/bin/apk"
           package_dir="$GITHUB_WORKSPACE/dist/base"
           package="$(find "$package_dir" -maxdepth 1 -type f -name '*.apk' -print -quit)"
-          arch="$(cd openwrt-sdk && make -s val.ARCH_PACKAGES)"
-          version="$(tar -xOzf "$package" .PKGINFO | sed -n 's/^version = //p' | head -n1)"
-          test -n "$arch"
-          test -n "$version"
-          echo "arch=$arch" >> "$GITHUB_OUTPUT"
+          test -n "$package"
+          version="$("$APK_BIN" adbdump --format json "$package" | jq -r '.info.version')"
+          test -n "$version" && test "$version" != null
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
-          if [ -n "${OPENWRT_APK_PRIVATE_KEY:-}" ]; then
-            key="$RUNNER_TEMP/openwrt-apk-signing-key.pem"
-            keyring="$RUNNER_TEMP/openwrt-apk-keyring"
-            install -d -m 0700 "$keyring"
-            umask 077
-            printf '%s\n' "$OPENWRT_APK_PRIVATE_KEY" > "$key"
-            openssl ec -in "$key" -check -noout
-            openssl ec -in "$key" -text -noout | grep -q 'ASN1 OID: prime256v1'
-            openssl ec -in "$key" -pubout -out "$keyring/openwrt-app-apk-public-key.pem"
-            cp "$keyring/openwrt-app-apk-public-key.pem" "$package_dir/openwrt-app-apk-public-key.pem"
-
-            while IFS= read -r apk; do
-              "$apk_tool" --allow-untrusted adbsign --sign-key "$key" "$apk"
-              "$apk_tool" --keys-dir "$keyring" verify "$apk"
-            done < <(find "$package_dir" -maxdepth 1 -type f -name '*.apk' -print)
-
-            (
-              cd "$package_dir"
-              "$apk_tool" mkndx --allow-untrusted --sign-key "$key" --output packages.adb ./*.apk
-            )
-            while IFS= read -r file; do
-              "$apk_tool" --keys-dir "$keyring" verify "$file"
-            done < <(find "$package_dir" -maxdepth 1 -type f \( -name '*.apk' -o -name 'packages.adb' \) -print)
-
-            mkdir -p "$GITHUB_WORKSPACE/dist/feed/base"
-            cp "$package_dir"/* "$GITHUB_WORKSPACE/dist/feed/base/"
-            tar -C "$GITHUB_WORKSPACE/dist/feed" -czf \
-              "$GITHUB_WORKSPACE/dist/openwrt-feed-25.12-$arch.tar.gz" .
-            echo "signed=true" >> "$GITHUB_OUTPUT"
-          else
-            (
-              cd "$package_dir"
-              "$apk_tool" mkndx --allow-untrusted --output packages.adb ./*.apk
-            )
+          if [ -z "${OPENWRT_APK_PRIVATE_KEY:-}" ]; then
+            ( cd "$package_dir" && "$APK_BIN" mkndx --allow-untrusted --output packages.adb ./*.apk )
             echo "signed=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::No signing key configured; producing an unsigned test APK."
+            echo "::notice::No signing key configured; producing an unsigned test apk."
+            exit 0
           fi
 
-      - name: Upload APK build artifact
+          umask 077
+          key="$RUNNER_TEMP/openwrt-apk-signing-key.pem"
+          keyring="$RUNNER_TEMP/openwrt-apk-keyring"   # must be an absolute path
+          install -d -m 0700 "$keyring"
+          printf '%s\n' "$OPENWRT_APK_PRIVATE_KEY" > "$key"
+          openssl ec -in "$key" -check -noout
+          openssl ec -in "$key" -text -noout | grep -q 'ASN1 OID: prime256v1'
+          openssl ec -in "$key" -pubout -out "$keyring/openwrt-app-apk-public-key.pem"
+          cp "$keyring/openwrt-app-apk-public-key.pem" "$package_dir/"
+
+          for apk in "$package_dir"/*.apk; do
+            "$APK_BIN" --allow-untrusted adbsign --sign-key "$key" "$apk"
+          done
+          ( cd "$package_dir" && "$APK_BIN" --allow-untrusted mkndx --sign-key "$key" --output packages.adb ./*.apk )
+          for f in "$package_dir"/*.apk "$package_dir/packages.adb"; do
+            "$APK_BIN" --keys-dir "$keyring" verify "$f"
+          done
+
+          # The package is architecture-independent (noarch): one feed serves every target.
+          mkdir -p dist/feed/base
+          cp "$package_dir"/* dist/feed/base/
+          tar -C dist/feed -czf dist/openwrt-feed-25.12-noarch.tar.gz .
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Upload apk build artifact
         uses: actions/upload-artifact@v7
         with:
           name: luci-theme-openwrt-app-apk-25.12
           path: dist/**
+          if-no-files-found: error
+          retention-days: 14
+
+  ipk:
+    name: Build and verify ipk (legacy opkg releases)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Build ipk
+        run: bash scripts/build-luci-theme-ipk.sh
+
+      - name: Verify ipk
+        run: bash scripts/test-luci-theme-ipk.sh
+
+      - name: Upload ipk build artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: luci-theme-openwrt-app-ipk
+          path: dist/*.ipk
           if-no-files-found: error
           retention-days: 14
 
