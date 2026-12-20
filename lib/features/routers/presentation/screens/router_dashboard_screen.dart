@@ -1,3 +1,5 @@
+// ignore_for_file: prefer_const_constructors
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design_system/wrt_components.dart';
@@ -307,7 +309,7 @@ class _TrafficPainter extends CustomPainter {
   final Color rxColor, txColor;
   @override
   void paint(Canvas canvas, Size size) {
-    if (points.length < 2) return;
+    if (points.length < 2) { return; }
     final maxValue = points.map((p) => p.rxBytesPerSecond + p.txBytesPerSecond)
       .fold<double>(1, (a, b) => a > b ? a : b);
     Path build(double Function(TrafficHistoryPoint) value) {
