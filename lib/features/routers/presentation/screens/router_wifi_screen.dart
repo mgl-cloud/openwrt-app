@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design_system/wrt_components.dart';
 import '../../../wireless/data/wireless_data_source.dart';
-import '../widgets/router_status_widgets.dart';
 
 class RouterWifiScreen extends StatelessWidget {
   const RouterWifiScreen({

@@ -559,13 +559,9 @@ class _RouterConnectionScreenState
                 overview: overview,
                 connectedName: state.connectedName ?? 'OpenWrt',
                 wirelessRadios: state.wirelessRadios,
-                traffic: state.traffic,
-                trafficRates: state.trafficRates,
-                trafficHistory: state.trafficHistory,
                 busy: state.busy,
                 onRefresh: _controller.refresh,
                 onManageWifi: () => _controller.selectTab(2),
-                onManageDevices: () => _controller.selectTab(1),
                 onToggleRadio: (radio) =>
                     _setWirelessEnabled(radio, !radio.enabled),
                 onRenewDhcp: _renewDhcpLease,
