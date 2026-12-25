@@ -38,8 +38,8 @@ class RouterWifiScreen extends StatelessWidget {
             const SizedBox(height: 3),
             Text('Manage radios, networks and security', style: theme.textTheme.bodySmall),
           ])),
-          IconButton(onPressed: null, tooltip: 'Wireless settings',
-            icon: const Icon(Icons.tune)),
+          const IconButton(onPressed: null, tooltip: 'Wireless settings',
+            icon: Icon(Icons.tune)),
         ]),
         const SizedBox(height: 16),
         if (radios.isEmpty)
