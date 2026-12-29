@@ -24,6 +24,37 @@ void main() {
       expect(leases.single.macAddress, 'AA:BB:CC:DD:EE:FF');
     });
 
+    test('sorts reservations by numeric IPv4 address', () async {
+      final rpc = _Rpc()
+        ..getResult = {
+          'values': {
+            'cfg100': {
+              '.type': 'host',
+              'name': 'Hundred',
+              'mac': 'AA:BB:CC:DD:EE:10',
+              'ip': '192.168.1.100',
+            },
+            'cfg020': {
+              '.type': 'host',
+              'name': 'Twenty',
+              'mac': 'AA:BB:CC:DD:EE:20',
+              'ip': '192.168.1.20',
+            },
+            'cfg003': {
+              '.type': 'host',
+              'name': 'Three',
+              'mac': 'AA:BB:CC:DD:EE:30',
+              'ip': '192.168.1.3',
+            },
+          },
+        };
+      final leases = await DeviceManagementDataSource(rpc).load('sid');
+      expect(
+        leases.map((lease) => lease.ipAddress),
+        ['192.168.1.3', '192.168.1.20', '192.168.1.100'],
+      );
+    });
+
     test('creates and commits a validated static reservation', () async {
       final rpc = _Rpc()..addResult = {'section': 'cfg123'};
       await DeviceManagementDataSource(rpc).add(

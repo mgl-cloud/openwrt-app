@@ -360,6 +360,13 @@ class _RouterDevicesScreenState extends State<RouterDevicesScreen> {
   Widget _buildDeviceTile(BuildContext context, RouterClient client) {
     final expiry = client.expiresIn;
     final theme = Theme.of(context);
+    StaticDhcpLease? reservation;
+    for (final lease in widget.staticDhcpLeases) {
+      if (lease.macAddress.toUpperCase() == client.macAddress.toUpperCase()) {
+        reservation = lease;
+        break;
+      }
+    }
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(
         horizontal: 16,
@@ -389,6 +396,16 @@ class _RouterDevicesScreenState extends State<RouterDevicesScreen> {
                   : theme.colorScheme.onSurfaceVariant,
             ),
           ),
+          if (reservation != null) ...[
+            const SizedBox(height: 3),
+            Text(
+              'Static IP reserved · ${reservation.ipAddress}',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.primary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
           const SizedBox(height: 3),
           Text(
             _leaseLabel(expiry),
@@ -403,13 +420,20 @@ class _RouterDevicesScreenState extends State<RouterDevicesScreen> {
         ],
       ),
       isThreeLine: true,
-      trailing: client.macAddress.isNotEmpty && client.ipAddress.isNotEmpty
-          ? IconButton(
-              tooltip: 'Create static reservation',
-              onPressed: widget.busy ? null : () => widget.onReserveClient(client),
-              icon: const Icon(Icons.push_pin_outlined),
+      trailing: reservation != null
+          ? Tooltip(
+              message: 'Static reservation: ${reservation.ipAddress}',
+              child: Icon(Icons.push_pin, color: theme.colorScheme.primary),
             )
-          : null,
+          : client.macAddress.isNotEmpty && client.ipAddress.isNotEmpty
+              ? IconButton(
+                  tooltip: 'Create static reservation',
+                  onPressed: widget.busy
+                      ? null
+                      : () => widget.onReserveClient(client),
+                  icon: const Icon(Icons.push_pin_outlined),
+                )
+              : null,
     );
   }
 

@@ -47,7 +47,7 @@ class DeviceManagementDataSource {
         ipAddress: ip,
       ));
     }
-    leases.sort((a, b) => a.ipAddress.compareTo(b.ipAddress));
+    leases.sort((a, b) => _compareIpv4(a.ipAddress, b.ipAddress));
     return List.unmodifiable(leases);
   }
 
@@ -197,6 +197,16 @@ class DeviceManagementDataSource {
       }
     }
     return true;
+  }
+
+  int _compareIpv4(String left, String right) {
+    final a = left.split('.').map((part) => int.tryParse(part) ?? -1).toList();
+    final b = right.split('.').map((part) => int.tryParse(part) ?? -1).toList();
+    for (var index = 0; index < 4; index++) {
+      final comparison = a[index].compareTo(b[index]);
+      if (comparison != 0) return comparison;
+    }
+    return 0;
   }
 
   String _string(dynamic value) => value == null ? '' : value.toString();
