@@ -39,7 +39,7 @@ class DeviceManagementDataSource {
       if (value is! Map || value['.type'] != 'host') continue;
       final mac = _string(value['mac']).toUpperCase();
       final ip = _string(value['ip']);
-      if (mac.isEmpty || ip.isEmpty) continue;
+      if (mac.isEmpty || !_isIpv4(ip)) continue;
       leases.add(StaticDhcpLease(
         section: section,
         name: _string(value['name']),

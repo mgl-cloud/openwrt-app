@@ -55,6 +55,43 @@ void main() {
       );
     });
 
+    test('ignores malformed IP values returned by router configuration', () async {
+      final rpc = _Rpc()
+        ..getResult = {
+          'values': {
+            'valid': {
+              '.type': 'host',
+              'name': 'NAS',
+              'mac': 'AA:BB:CC:DD:EE:FF',
+              'ip': '192.168.1.20',
+            },
+            'short': {
+              '.type': 'host',
+              'name': 'Broken short address',
+              'mac': 'AA:BB:CC:DD:EE:01',
+              'ip': '192.168.1',
+            },
+            'text': {
+              '.type': 'host',
+              'name': 'Broken text address',
+              'mac': 'AA:BB:CC:DD:EE:02',
+              'ip': 'not-an-ip',
+            },
+            'empty': {
+              '.type': 'host',
+              'name': 'Empty address',
+              'mac': 'AA:BB:CC:DD:EE:03',
+              'ip': '',
+            },
+          },
+        };
+
+      final leases = await DeviceManagementDataSource(rpc).load('sid');
+
+      expect(leases, hasLength(1));
+      expect(leases.single.ipAddress, '192.168.1.20');
+    });
+
     test('creates and commits a validated static reservation', () async {
       final rpc = _Rpc()..addResult = {'section': 'cfg123'};
       await DeviceManagementDataSource(rpc).add(
